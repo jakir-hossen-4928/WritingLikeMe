@@ -37,6 +37,38 @@ A private, multilingual writing assistant that drafts client messages in the aut
 - Cloudflare WAF/rate controls where available; Workers Logs for redacted telemetry; Cron Triggers for bounded cleanup.
 - Optional later: R2 for approved imports/exports, Queues for slow background jobs, Vectorize for consented semantic retrieval, AI Gateway with body logging and caching disabled. These are not MVP dependencies.
 
+## Development (Phase 0)
+
+Foundation only: no Cloudflare account, resource, migration or deployment exists. `cf dev` and `cf build` run entirely on your machine.
+
+```bash
+npm ci
+npm run dev              # Worker + SPA at http://localhost:5173
+npm run check            # generate binding types, then format + lint + typecheck
+npm run test:unit
+npm run test:integration
+npm run test:e2e         # starts `npm run dev` on its own
+npm run build
+npm run security:check
+```
+
+Requirements: Node `^22.23.0 || ^24.22.0 || ^26.12.0` (CI pins 26.13.0) and npm. `cf` and the Cloudflare Vite plugin are development dependencies, so no global install is needed.
+
+| Gate | Command |
+|---|---|
+| Formatting | `npm run format:check` |
+| Lint | `npm run lint` |
+| Types | `npm run typecheck` |
+| Unit tests | `npm run test:unit` |
+| Workers-runtime integration tests | `npm run test:integration` |
+| Browser smoke tests | `npm run test:e2e` |
+| Production build | `npm run build` |
+| Dependency vulnerabilities | `npm run security:check` |
+
+Layout follows [ARCHITECTURE.md](ARCHITECTURE.md) §4: `src/client` is the React SPA, `src/worker` is the Worker entrypoint, `src/shared` holds contracts used by both, `tests` holds `*.test.ts` (Vitest) and `*.spec.ts` (Playwright). The Worker only receives `/api/*`; every other path is served by static assets with an SPA fallback, so an unknown API route answers JSON 404 rather than `index.html`.
+
+Branch protection on `main` requires the four CI checks (`quality`, `test`, `build`, `e2e`) plus one approving review. Nothing is deployed by CI.
+
 ## How to use with Codex
 
 1. Extract the ZIP into a new project directory. Keep these documents in version control. Read `AGENTS.md` first.

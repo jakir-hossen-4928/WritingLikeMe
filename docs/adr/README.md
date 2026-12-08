@@ -10,3 +10,4 @@ Decisions are proposed for the specification baseline. Confirm before production
 | [0004](0004-data-minimization.md) | Consent, private D1 data, opt-in output storage | Proposed |
 | [0005](0005-reliability-and-retrieval.md) | D1 atomic quotas/idempotency; defer extra infrastructure | Proposed |
 | [0006](0006-engineering-and-release-process.md) | Issue-driven workflow, CI, staged release | Proposed |
+| [0007](0007-cf-cli-and-vite-plus-toolchain.md) | `cf` CLI + Vite+ toolchain, exact pins, spec docs excluded from formatting | Accepted |
