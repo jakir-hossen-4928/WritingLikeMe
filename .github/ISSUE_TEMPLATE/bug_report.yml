@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a defect with reproducible steps and observed versus expected behaviour.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: wlm
+    attributes:
+      label: Linked WLM issue
+      description: The ROADMAP.md issue this belongs to, if any.
+      placeholder: "WLM-012"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, route and inputs. Use synthetic data only — never paste real client or employee text.
+      placeholder: |
+        1. npm run ...
+        2. Open /write
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed behaviour
+      description: Include the request ID and the command output, but no message content, tokens or secrets.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This report contains no real client text, sample text, JWTs or credentials.
+          required: true

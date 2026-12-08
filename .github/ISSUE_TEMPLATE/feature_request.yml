@@ -1,0 +1,49 @@
+name: Feature or requirement
+description: Propose scope, acceptance criteria and a requirement ID before implementation.
+title: "[req] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: wlm
+    attributes:
+      label: Linked WLM issue or requirement
+      description: ROADMAP.md issue and/or REQUIREMENTS.md FR/NFR ID.
+      placeholder: "WLM-004 / FR-03"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user job or requirement does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable outcomes that map to a TESTING.md test ID where possible.
+      placeholder: |
+        - T-03: revoked sample text is never retrieved
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Files likely affected and risks
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Roadmap phase
+      options:
+        - "0 — Foundation"
+        - "1 — Identity and data"
+        - "2 — Style Studio"
+        - "3 — Writing engine"
+        - "4 — Learning and privacy"
+        - "5 — Admin and operations"
+        - "6 — Private pilot"
+        - "7 — Production"
+        - Later / separate ADR
+    validations:
+      required: true
