@@ -12,6 +12,7 @@ All notable changes to the project will be recorded here. Use a versioned releas
 - Runtime schemas, API error envelope and contract tests (WLM-003), then reviewed D1 migration with synthetic fixtures (WLM-004) and Phase 1 identity work.
 
 ### Known limitations
+- Server-side branch protection is unavailable: GitHub returns HTTP 403 for branch protection and rulesets on private repositories without a paid plan. The four CI checks run on every pull request, but nothing server-side blocks a direct push to `main`.
 - `GET /api/v1/health` is not authenticated yet; Access JWT verification lands in WLM-005. Nothing may be deployed to a protected hostname before then.
 - The `AI` binding is not declared, because an unused AI binding makes the local test runtime request Cloudflare credentials, which PR checks must never hold.
 

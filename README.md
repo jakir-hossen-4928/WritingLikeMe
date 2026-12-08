@@ -67,7 +67,9 @@ Requirements: Node `^22.23.0 || ^24.22.0 || ^26.12.0` (CI pins 26.13.0) and npm.
 
 Layout follows [ARCHITECTURE.md](ARCHITECTURE.md) §4: `src/client` is the React SPA, `src/worker` is the Worker entrypoint, `src/shared` holds contracts used by both, `tests` holds `*.test.ts` (Vitest) and `*.spec.ts` (Playwright). The Worker only receives `/api/*`; every other path is served by static assets with an SPA fallback, so an unknown API route answers JSON 404 rather than `index.html`.
 
-Branch protection on `main` requires the four CI checks (`quality`, `test`, `build`, `e2e`) plus one approving review. Nothing is deployed by CI.
+Every pull request runs the four CI checks (`quality`, `test`, `build`, `e2e`) and all four must be green before merge. Nothing is deployed by CI.
+
+> Server-side branch protection is **not** enabled: GitHub returns HTTP 403 for branch protection and rulesets on private repositories without a paid plan, and this repository stays private (ADR 0006 review gate is therefore a process rule, not an enforced one). Revisit if the repository becomes public or the account upgrades; the exact API call to run is recorded in the Phase 0 report.
 
 ## How to use with Codex
 
