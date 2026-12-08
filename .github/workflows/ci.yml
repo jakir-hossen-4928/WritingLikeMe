@@ -68,6 +68,8 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    # Fails fast instead of hanging, so the step log becomes available.
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
