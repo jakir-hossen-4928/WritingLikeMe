@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "language": "en",
+  "mode": "whatsapp",
+  "dialect": null,
+  "rules": {
+    "capitalization": {"value": "lowercase_ordinary_words", "strength": "hard"},
+    "comma": {"value": "avoid", "strength": "hard"},
+    "endingPunctuation": {"value": "none", "strength": "soft"},
+    "doubleDots": {"value": "sometimes", "strength": "soft"},
+    "paragraphs": {"value": "single", "strength": "soft"},
+    "greeting": {"value": "omit_unless_requested", "strength": "soft"},
+    "closing": {"value": "omit_unless_requested", "strength": "soft"},
+    "emoji": {"value": "avoid", "strength": "soft"},
+    "sentenceLength": {"value": "short", "strength": "soft"},
+    "formality": {"value": "casual", "strength": "soft"}
+  },
+  "preferredPhrases": ["okay", "please check", "tell me"],
+  "avoidPhrases": ["we would greatly appreciate"],
+  "sampleCount": 0,
+  "origin": "manual"
+}
