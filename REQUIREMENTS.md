@@ -8,7 +8,7 @@ Priority: P0 = required for MVP release; P1 = pilot improvement; P2 = future. Re
 
 | ID | Priority | Requirement and acceptance criteria |
 |---|---|---|
-| FR-01 | P0 | Authenticate via Access; invalid, expired or wrong-audience tokens fail; an authenticated but uninvited/deactivated employee cannot access organization data. |
+| FR-01 | P0 | Verify Firebase Google ID tokens. Invalid, expired, revoked or wrong-project tokens fail. The Worker's account checks enforce suspension and personal workspace isolation. |
 | FR-02 | P0 | User selects an organization they belong to; server derives actor from verified identity and never trusts a body user ID; own samples/profiles/drafts are private even from ordinary admins. |
 | FR-03 | P0 | Add, list, revoke/delete text samples by language/mode. Require explicit own-authorship/permission confirmation and redaction notice. A revoked sample is excluded immediately from new inference. |
 | FR-04 | P0 | Create proposed versioned style profile from selected active samples; support manually configured rules with zero samples; show uncertainty and source count. No inference without a selected approved profile or an explicit basic mode. |

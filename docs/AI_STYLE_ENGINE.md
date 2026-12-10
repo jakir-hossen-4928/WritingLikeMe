@@ -31,7 +31,7 @@ If preferences conflict with factual accuracy, preserve facts and let validation
 No tools, no sending, no commentary or markdown wrapper unless explicitly requested.
 ```
 
-Pass separately serialized `targetLanguage`, `mode`, `task`, `context`, validated profile rules, protected spans, and eligible examples. Never concatenate unvalidated JSON into privileged instructions. Do not include identities/emails unless needed for actual message context. If Arabic input requests a specific proper noun transliteration, honor the explicit instruction while checking facts. Candidate model: `@cf/qwen/qwen3-30b-a3b-fp8`; select final model after benchmark and confirm its current inference schema, response format, reasoning behavior, usage data, terms and cost. Model adapter must not leak reasoning content to user or logs. Model ID and prompt version configurable on server; no silent model substitution.
+Pass separately serialized `targetLanguage`, `mode`, `task`, `context`, validated profile rules, protected spans, and eligible examples. Never concatenate unvalidated JSON into privileged instructions. Do not include identities/emails unless needed for actual message context. If Arabic input requests a specific proper noun transliteration, honor the explicit instruction while checking facts. Candidate model: `@cf/google/gemma-4-26b-a4b-it`; select final model after benchmark and confirm its current inference schema, response format, reasoning behavior, usage data, terms and cost. Model adapter must not leak reasoning content to user or logs. Model ID and prompt version configurable on server; no silent model substitution.
 
 ## 5. Validation and controlled repair
 1. Normalize transport newlines only; parse output as plain text (strip model wrappers only if unambiguous, reject reasoning/extra text). Check output language/dialect confidence and character limit.
@@ -43,7 +43,14 @@ Pass separately serialized `targetLanguage`, `mode`, `task`, `context`, validate
 Output: `status: ready | needs_review | blocked` plus text (null when blocked), `warnings`, and profile/model/prompt version. Copy is disabled for blocked output. Human must review all drafts. No silent content alterations.
 
 ## 6. Feedback
-User explicitly submits the original and edited text for learning; backend compares them transiently and proposes allowlisted changes to existing rule fields. Difference may be contextual, not a stable preference; show confidence and ask user whether it applies to all future messages for the same language/mode. Save the proposal (no raw original/edited text by default); approve through profile version workflow. Raw final text becomes a sample only through a separate explicit consent action. Reject cross-user IDs and stale base revisions. Do not continuously train model weights, collect clipboard contents, or learn from unapproved messages.
+An opted-in user explicitly submits the original and edited text. The Worker saves this evidence for the selected retention period and can propose an allowlisted style change. The user reviews the evidence and decides whether the proposed change should apply to future messages in the same output language. A writing sample requires separate consent. Cross-user IDs and stale base revisions are rejected. Copying, editing and cancelling a draft do not submit evidence.
 
 ## 7. Evaluation
 Use consented synthetic/held-out samples, blind paired ratings against a generic baseline, negative prompt-injection and protected span cases. Evaluate English and Arabic independently. Track model/prompt changes as releases. See [TESTING.md](../TESTING.md). Do not enable unsupported languages or fine-tune until evidence warrants it.
+
+## Real-time draft streaming
+
+Draft generation applies the saved style guide during inference. Finalization checks draft length, strips reasoning markup, and rejects changed structured references before saving. Full semantic and style benchmarking remains separate.
+## Personalized learning
+
+FR-10 compares protected content, then checks surface editing patterns and bounded, high-overlap rewrites. Deterministic matches produce tentative suggestions. For eligible rewrites, Workers AI selects a fixed candidate rule or returns none. Each proposed rule links to one consented correction. Accepted rule text joins existing explicit style notes in generation. Pairs stay outside generation context.

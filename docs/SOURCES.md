@@ -4,15 +4,15 @@ Reviewed for this specification on 2026-12-08. The package uses original propose
 
 | Topic | Official source | How used |
 |---|---|---|
-| Workers Static Assets SPA | https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/ | Worker-first API routes, SPA shell for client navigation |
-| Workers routing | https://developers.cloudflare.com/workers/static-assets/routing/worker-script/ | Access context caveat with static assets; verify JWT in API |
-| Access JWT validation | https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/ | Verify header token signature, issuer, audience and time claims |
-| Access applications | https://developers.cloudflare.com/cloudflare-one/access-controls/ | Employee-only internal app policy |
+| TanStack Start on Workers | https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/ | Vite SSR environment and custom Worker entrypoint |
+| Workers routing | https://developers.cloudflare.com/workers/static-assets/routing/worker-script/ | Run the Worker for API routes before static assets |
+| Firebase ID token validation | https://firebase.google.com/docs/auth/admin/verify-id-tokens | Verify header token signature, issuer, audience and time claims |
+| Firebase Google sign-in | https://firebase.google.com/docs/auth/web/google-signin | Browser popup and provider setup |
 | D1 binding | https://developers.cloudflare.com/d1/worker-api/d1-database/ | Prepared statements, binding API and transactional batches |
 | D1 limits | https://developers.cloudflare.com/d1/platform/limits/ | Capacity and migration planning; no hardcoded plan assumption |
 | D1 recovery | https://developers.cloudflare.com/d1/reference/time-travel/ | Verify current restore/backup features and retention before release |
 | Workers AI catalog | https://developers.cloudflare.com/workers-ai/models/ | Select a hosted text model and benchmark |
-| Qwen3 candidate | https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/ | Candidate model ID and native binding examples; no language quality claim |
+| Gemma 4 | https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/ | Candidate model ID and native binding examples; no language quality claim |
 | Workers AI data usage | https://developers.cloudflare.com/workers-ai/platform/data-usage/ | Privacy terms, third-party model license review |
 | Workers AI pricing | https://developers.cloudflare.com/workers-ai/platform/pricing/ | Recheck current charges and estimate account budget |
 | AI Gateway logging | https://developers.cloudflare.com/ai-gateway/observability/logging/ | Optional gateway requires explicit body-log/cache privacy controls |
@@ -21,4 +21,4 @@ Reviewed for this specification on 2026-12-08. The package uses original propose
 | Cron Triggers | https://developers.cloudflare.com/workers/configuration/cron-triggers/ | Proposed bounded cleanup schedule |
 | AppFlowy public repo | https://github.com/AppFlowy-IO/AppFlowy | General engineering inspiration only; no source reuse |
 
-The SPA routing, Access JWT, D1 API/limits, model catalog/model page, Workers AI data usage, AI Gateway logging and CLI project workflow were checked during preparation. Other links are implementation reading references; exact CLI commands, configuration and service entitlements need runtime verification. No Cloudflare account, actual deployed resource or inference result was inspected or created. No real employee message data was used.
+The SPA routing, Firebase ID tokens, D1 API/limits, model catalog/model page, Workers AI data usage, AI Gateway logging and CLI project workflow were checked during preparation. Other links are implementation reading references; exact CLI commands, configuration and service entitlements need runtime verification. No hosted inference result was captured. No real employee message data was used.

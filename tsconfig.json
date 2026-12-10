@@ -1,0 +1,27 @@
+{
+	"compilerOptions": {
+		"target": "es2024",
+		"lib": ["es2024", "dom", "dom.iterable"],
+		"module": "preserve",
+		"moduleResolution": "bundler",
+		"types": ["@cloudflare/vitest-plugin/types", "vite/client"],
+		"jsx": "react-jsx",
+		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noFallthroughCasesInSwitch": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"isolatedModules": true,
+		"skipLibCheck": true
+	},
+	"include": [
+		"src",
+		"tests",
+		"cloudflare.config.ts",
+		"vite.config.ts",
+		"vitest.config.ts",
+		"playwright.config.ts",
+		".cloudflare/types"
+	]
+}

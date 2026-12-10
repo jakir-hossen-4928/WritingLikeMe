@@ -1,6 +1,6 @@
 # Testing and Quality Assurance
 
-Version 0.1.0 | Test plan only. No application or AI benchmark results exist yet. Local SQLite reference schema QA is not D1 integration evidence.
+Version 0.1.0 | Local quality gates run on the TanStack Start Worker. Staging, recovery and AI evaluation remain release gates.
 
 ## 1. Strategy
 Use fast deterministic unit tests, Worker/D1 integration tests with synthetic data, browser E2E, security tests and separate AI evaluation. Use Vitest and the current supported Workers runtime testing integration, React Testing Library and Playwright; pin compatible versions in Phase 0. No live inference in ordinary unit CI. Real Workers AI benchmark is an explicitly budgeted staging job using synthetic or consented redacted held-out examples. Report actual commands, environment, version, dates, outcomes and artifacts. Do not claim a screenshot proves all functionality.
@@ -9,7 +9,7 @@ Use fast deterministic unit tests, Worker/D1 integration tests with synthetic da
 
 | Test ID | Requirements | Case and expected result |
 |---|---|---|
-| T-01 | FR-01/02, NFR-01 | Valid Access JWT + active member -> success; expired, invalid signature, wrong issuer/audience, unknown subject, revoked member -> denied. |
+| T-01 | FR-01/02, NFR-01 | A valid Firebase Google ID token provisions a personal workspace; invalid signature, expired token, wrong issuer/audience, revoked token and suspended user are denied. |
 | T-02 | FR-02/11 | User A cannot access user B samples, profile, history, feedback, export, or operation ID (same org and other org); admin cannot read private text. |
 | T-03 | FR-03 | Missing consent, empty/oversized samples -> reject; authorized redacted sample -> active; revoked sample text cleared and never retrieved. |
 | T-04 | FR-04/05 | Manual profile with zero samples works; AI analysis <3 eligible samples rejected or manual fallback offered; invalid schema/foreign owner rejected. |
@@ -19,7 +19,7 @@ Use fast deterministic unit tests, Worker/D1 integration tests with synthetic da
 | T-08 | FR-08/14 | Copy exact Unicode/line breaks; keyboard usable; loading/empty/error/offline/needs-review/blocked states; blocked copy disabled; no auto-send. |
 | T-09 | FR-09/13 | Save off -> no stored output/context; explicit save -> history with expiry; delete -> no retrieval; export contains only own authorized content. |
 | T-10 | FR-10 | Feedback opt-in, proposal only, original/edited not persisted; stale base denied; approval creates new revision, rejection unchanged. |
-| T-11 | FR-11 | Admin invite matches verified email, expired/revoked invite denied, duplicate acceptance idempotent; last-admin protection; audit contains metadata only. |
+| T-11 | FR-11 | Public signup defaults to User. Platform administration checks current roles and denies private writing access. Team operations require active membership. Audit contains metadata only. |
 | T-12 | FR-12, NFR-03 | Concurrent requests respect quotas; same key same input never triggers duplicate inference; key mismatch 409; lost no-save response not replayed; ambiguous timeout not reissued automatically. |
 | T-13 | FR-15, NFR-02/09 | Cron bounded cleanup, retries safe; expiry and deletion purge; no raw content in logs, telemetry, cache, build assets or local persistence. |
 | T-14 | NFR-01/02 | CSRF, XSS, SQL injection, path/role tampering, prompt injection, sample canary isolation, secret scans. |
@@ -28,12 +28,11 @@ Use fast deterministic unit tests, Worker/D1 integration tests with synthetic da
 | T-17 | NFR-07 | Fresh migrations, prior schema upgrade, recovery, rollback rehearsal, no deleted data reintroduced; actual RPO/RTO documented. |
 | T-18 | NFR-08 | Hold-out English/Arabic model benchmark and blinded pilot preference, no critical factual errors. |
 
-## 3. Unit and integration coverage
-Unit: style rule schema, Unicode tokenizer, protected span detection, prompt boundaries, rule validation, response parsing, mode fallback, consent state, quotas and error mapping. Mock provider responses for malformed JSON, thinking wrappers, empty response, timeout, 429, 5xx. Never allow generic fallback to masquerade as personalized output.
+## 3. Authentication verification
 
-Integration: actual Worker handler in local runtime; apply D1 migrations; seed two orgs and three members (synthetic). Exercise auth middleware with test signing keys only in test runtime, prepared queries, unique constraints and transaction guards. Force DB errors and races. Test provider adapter boundary with mocks; stage separate real inference. Aim for >=80% branch coverage in auth/ownership/validation/quota modules as an initial target; critical branches require explicit negative tests regardless of aggregate coverage.
+The Worker integration suite uses signed synthetic Firebase tokens, test signing keys, mocked Firebase account lookup and deletion, and local D1. It covers fresh and forward migrations, invalid and expired tokens, wrong project, stale sessions, provisioning races, legacy account preservation, suspension, platform roles, personal isolation, quota reservations, export and deletion.
 
-E2E: Playwright scenarios for onboarding -> sample -> profile -> draft -> copy/edit -> feedback -> approve -> regenerate; basic mode; admin invites; history/privacy; Arabic RTL/mobile; denied direct URL; no-save reload. Test actual staging Access policy and JWT verification, not merely mocked local authentication. Test the same-origin API route precedence including unknown `/api/*` paths.
+Playwright uses a simulated Firebase SDK session and API fixtures for deterministic signup, returning login, reload persistence, logout, onboarding, English and Arabic RTL, mobile, administration and workspace behavior. The separate live popup check opens the official Google account chooser without submitting credentials. Finish an interactive external-account sign-in in approved staging to verify the OAuth callback, real tokens, and end-to-end signup.
 
 ## 4. AI evaluation protocol
 - Create a consented held-out dataset not used as prompt examples: start with 30 English + 30 Arabic prompts per evaluation round, including short WhatsApp and email, Saudi dialect and MSA, cross-language context, numbers, names, URLs and negation. Add adversarial fixtures. Use synthetic names/secrets. Keep writer identity separate from rating data.
@@ -44,7 +43,7 @@ E2E: Playwright scenarios for onboarding -> sample -> profile -> draft -> copy/e
 Example case: input `tell the client the price is 1,250.50 SAR and do not promise delivery on Friday`; profile lowercase/no comma. Expected: preserve amount exactly and negation; no invented Friday delivery commitment. Arabic output may use Arabic prose while preserving protected value unless user explicitly asks for equivalent formatting.
 
 ## 5. CI gates and commands to implement
-Define reproducible npm scripts in Phase 0; these names are planned, not currently runnable:
+The repository provides these scripts:
 
 ```bash
 npm ci
@@ -58,7 +57,16 @@ npm run build
 npm run security:check
 ```
 
+Set `PLAYWRIGHT_BASE_URL` to an existing WritingLikeMe dev server to reuse it if the default port is occupied.
+
 Use `cf` per DEPLOYMENT.md to verify Worker build and local/staging runtime. CI jobs publish test/coverage artifacts stripped of content; required checks on PRs, explicit approval for production. Model evaluation job is budgeted, manual or gated for model/prompt changes. Security scan tools selected in Phase 0; do not claim scanner is configured before it exists.
 
 ## 6. Test evidence template
 Record: test ID, requirement, commit SHA, environment, date, input fixture, expected result, observed result, status `pass/fail/blocked/not_run`, evidence location and corrective issue. No real client text in evidence. Release blocked on failed P0/critical tests, auth isolation, privacy review, migration/restore or unapproved model changes. Track pilot results separately from CI. See [REQUIREMENTS.md](REQUIREMENTS.md) and [ROADMAP.md](ROADMAP.md).
+
+## Real-time draft streaming
+
+The streaming browser fixture verifies visible text before completion, cancellation, and the completed editor on desktop and mobile. The Worker integration suite exercises authenticated Gemini SSE and interrupted output using synthetic data.
+## Personalized learning
+
+FR-10 integration cases exercise owner isolation, consent, persistence, idempotency, analysis, concurrent approval, version restore and per-language prompt construction. Use synthetic text for provider checks and browser fixtures.

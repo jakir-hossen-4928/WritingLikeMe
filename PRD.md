@@ -3,20 +3,20 @@
 Version: 0.1.0 | Owner: Product owner (TBD) | Status: proposed
 
 ## 1. Problem
-Employees draft messages to clients in English, Arabic and other languages. Generic AI often adds commas, capitals, formal greetings, long sentences, emojis or overly polished language that are not typical of the sender. Manually correcting every output wastes time and creates inconsistent communication.
+People draft messages in English, Arabic and other languages. Generic AI often adds commas, capitals, formal greetings, long sentences, emojis or overly polished language that are not typical of the sender. Manually correcting every output wastes time and creates inconsistent communication.
 
 ## 2. Product vision
-WritingLikeMe converts an employee's context into a message that preserves their intended meaning and their own recognizable writing preferences. It does not impersonate other employees or send messages without a human. The user always reviews, edits and copies the final text.
+WritingLikeMe converts a user's context into a message that preserves their intended meaning and their own recognizable writing preferences. It does not impersonate other employees or send messages without a human. The user always reviews, edits and copies the final text.
 
 ## 3. Users and jobs
-- Employee: provide their own approved examples; define language and communication mode; generate, edit, copy, optionally save or share feedback; delete their own content.
+- Public user: provide their own approved examples; define language and communication mode; generate, edit, copy, optionally save or share feedback; delete their own content.
 - Organization administrator: onboard/offboard members, manage policy and aggregate usage without reading private prompts, samples or drafts through the application.
 - Platform operator: manage Cloudflare deployments, service health, access policies and recovery; privileged infrastructure access is exceptional and audited.
 
 Primary job: "I want to tell the client what needs to be updated. Write this in Arabic using my usual WhatsApp style."
 
 ## 4. Core experience
-1. Sign in through Cloudflare Access, then pass the organization membership check.
+1. Sign in with Google and open an isolated personal workspace.
 2. Choose a target language and mode (WhatsApp, email, general); review the consent notice.
 3. Enter or paste personally authored, redacted message examples. A profile is suggested from approved samples and must be reviewed before activation.
 4. Enter context in any supported input language, select target language and communication mode, generate a draft.
@@ -24,7 +24,7 @@ Primary job: "I want to tell the client what needs to be updated. Write this in 
 6. Optionally submit an original/edited pair to suggest preferences. Review a proposed profile revision or explicitly add an edited message as a new approved sample.
 
 ## 5. MVP scope
-- Invite/allowlist-only employee authentication, organization isolation and basic member administration.
+- Public Google signup, personal workspace isolation, and platform administration. Team membership is optional.
 - Arabic and English output, Arabic RTL; Bangla/English/Arabic context accepted. Additional output languages require quality evaluation. Arabic dialect selectable (Saudi conversational or Modern Standard Arabic).
 - Separate profiles per language and mode, with a `general` fallback for the same language. Without enough samples, clearly label a basic rule-based profile; never pretend the system learned a style.
 - Manual style rules plus approved few-shot examples; profile versioning and explicit approval.
@@ -33,7 +33,7 @@ Primary job: "I want to tell the client what needs to be updated. Write this in 
 - Aggregate usage, cost limits, secure operations, automated tests.
 
 ## 6. Non-goals
-No custom model training or fine-tuning in MVP; no automated conversation scraping, employee surveillance, shared employee writing profiles, generic AI chat, public signup, billing, file attachments or browser extension. No external database or external AI provider by default. No automatic customer messaging. No promises about perfect style matching.
+No custom model training or fine-tuning in MVP; no automated conversation scraping, employee surveillance, shared employee writing profiles, generic AI chat, billing, file attachments or browser extension. No external database or external AI provider by default. No automatic customer messaging. No promises about perfect style matching.
 
 ## 7. Proposed success measures
 Targets for a consented pilot; baseline and results must be measured in TESTING.md.

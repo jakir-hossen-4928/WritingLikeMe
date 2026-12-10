@@ -24,7 +24,7 @@ erDiagram
 
 | Table | Primary purpose / important fields |
 |---|---|
-| `users` | UUID, trusted Access issuer/subject unique pair, verified email, status. Not an authentication password store. |
+| `users` | UUID, unique Firebase UID and namespaced issuer/subject, verified email, status. Not an authentication password store. |
 | `organizations` | Organization ID, display name, status, policy limits, retention choices. |
 | `memberships` | Composite `(org_id,user_id)`, role `member`/`admin`, status; actor must be active. |
 | `invitations` | Organization, normalized verified email, role, creator, expiry, status; one pending per email/org. |
@@ -33,7 +33,7 @@ erDiagram
 | `profile_versions` | Immutable validated style rules, provenance source, base revision, schema version, state, timestamps. |
 | `profile_source_samples` | Composite foreign keys from revisions to their own source samples. No cross-owner references. |
 | `operations` | Owner-scoped idempotency, status and minimal AI metadata for generation, analysis and feedback; no raw input. |
-| `saved_outputs` | Optional user-approved generated text, generation reference and expiry. No row if saving off. |
+| `saved_outputs` | Generated text, generation reference and expiry. A completed draft is saved automatically when message history is enabled. |
 | `feedback_proposals` | Proposed validated rule patch only, base profile/revision, status and expiry; no raw before/after text. |
 | `quota_windows` | Atomic counters for user/org/global time buckets, operation family and expiry. |
 | `audit_events` | Minimal administrative action metadata and actor reference; no private text. |
@@ -42,7 +42,7 @@ erDiagram
 All IDs are server-generated UUIDs (except verified issuer/subject and client idempotency keys). Timestamp values are UTC Unix milliseconds in storage, ISO 8601 UTC on the HTTP API. `language` values `en`/`ar`; `mode` `general`/`whatsapp`/`email` for MVP. Adding language/mode requires migration and evaluation. Store versioned JSON only for bounded rule documents and patches; validate in TypeScript at ingress/egress. No raw prompt or private sample text in audit payloads.
 
 ## 3. Tenant and owner isolation
-D1 does not enforce application-specific row ownership automatically. All user-owned queries must contain authenticated org/user scope. Parameter binding prevents SQL injection, not unauthorized access; use both. Composite foreign keys prevent references across tenants or owners. Never use an ID from a client without also verifying owner. Admin queries select counts and member metadata only; no broad content joins. Membership is checked on every operation, including jobs and history export. A revoked account cannot use an unexpired Access token to bypass D1 checks.
+D1 does not enforce application-specific row ownership automatically. All user-owned queries must contain authenticated org/user scope. Parameter binding prevents SQL injection, not unauthorized access; use both. Composite foreign keys prevent references across tenants or owners. Never use an ID from a client without also verifying owner. Admin queries select counts and member metadata only; no broad content joins. Membership is checked on every operation, including jobs and history export. A revoked account cannot use an unexpired Firebase ID token to bypass D1 checks.
 
 Example:
 
@@ -83,4 +83,18 @@ Revocation: invalidate revisions referencing a sample, clear affected active poi
 Daily Cron cleanup uses small bounded batches and retry-safe predicates; track counts/errors only. Retention is not a promise of physical immediate erasure from backups. Review current D1 Time Travel retention and data location terms.
 
 ## 6. Migration and QA
-Reference SQL is an implementation starting point. During Phase 0 promote it into `migrations/` only after review. Test clean apply, upgrade from prior schema, foreign keys, tenant isolation, uniqueness and query plans on local runtime and staging D1. Never edit an already applied migration. Prefer expand -> backfill -> switch -> contract; take a verified recovery point, dry run, and approve destructive changes. Worker rollback does not restore database state. Use [DEPLOYMENT.md](DEPLOYMENT.md) for runbook and [SOURCES.md](docs/SOURCES.md) for D1 documentation.
+
+[Migration 0002](migrations/0002_employee_accounts.sql) extends `users`, `memberships`, `organizations`, and `invitations`. The stored role stays compatible with migration 0001. `is_owner=1` on an admin row represents an owner. `user_preferences` stores employee profile, language, and privacy choices. `account_write_limits` stores hashed identity counters. The existing `audit_events` table records account actions and IDs. Onboarding can insert one consented sample into the original owner-scoped writing table.
+The first executable migration is [0001_initial.sql](migrations/0001_initial.sql). D1 enforces foreign keys by default. The migration also requires the profile language and mode when an operation references a profile version. `npm run test:integration` exercises fresh apply, repeat apply and selected constraints in an isolated local D1 runtime. Staging still requires migration, recovery, ownership and query-plan validation. Never edit an applied migration. Prefer expand, backfill, switch, then contract. Take a verified recovery point, dry run, and approve destructive changes. Worker rollback does not restore database state. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+
+### Public Google accounts
+
+Migration `0003_public_google_accounts.sql` adds Firebase identity metadata, platform role, daily limits, deleted-account state, platform audit events and the personal workspace relation. It leaves existing account and membership rows intact. Public provisioning uses a unique UID and one D1 transaction. Email changes update the Firebase-linked row without attaching any existing account.
+
+Personal records use the existing scoped tables under a dedicated workspace ID. Enabled history saves completed generated drafts for 30-day retrieval. Raw input remains transient. Account deletion clears personal records in a D1 batch and anonymizes the inactive account while preserving referential integrity. Recovery must account for deletion records before restoring a snapshot.
+
+Migration `0004_personal_gemini_keys.sql` stores one encrypted Gemini credential per user with a random AES-GCM nonce. The Worker secret is separate from D1. The user ID authenticates the encrypted value. The key is excluded from exports and admin queries. Account deletion removes the stored credential.
+## Personalized learning
+
+Migration 0005 adds retention to user preferences and creates owner/workspace-scoped correction, revision, and quota tables. Acceptance writes a revision and updates the correction in one guarded batch. Expired evidence is pruned on Learning Center access and omitted from exports. Deleting evidence preserves approved preferences. Reset removes both.

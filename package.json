@@ -1,0 +1,61 @@
+{
+	"name": "writinglikeme",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"check": "cf workers types && npm run routes:generate && vp check",
+		"format": "vp fmt",
+		"format:check": "vp fmt --check",
+		"lint": "vp lint",
+		"typecheck": "cf workers types && npm run routes:generate && vp check --no-fmt --no-lint",
+		"test": "vp test run",
+		"test:unit": "vp test run tests/unit",
+		"test:integration": "vp test run tests/integration",
+		"test:e2e": "playwright test",
+		"security:check": "npm audit --audit-level=high",
+		"routes:generate": "tsr generate"
+	},
+	"dependencies": {
+		"@tanstack/react-router": "1.171.0",
+		"@tanstack/react-start": "1.170.1",
+		"firebase": "13.5.0",
+		"jose": "6.3.1",
+		"lucide-react": "1.89.0",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
+		"@cloudflare/vite-plugin": "2.0.0-rc.10",
+		"@cloudflare/vitest-plugin": "1.10.4",
+		"@commitlint/cli": "21.3.0",
+		"@commitlint/config-conventional": "21.3.0",
+		"@playwright/test": "1.65.2",
+		"@tailwindcss/vite": "4.3.5",
+		"@tanstack/router-cli": "1.168.2",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.3.1",
+		"cf": "1.0.0-rc.9",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"tailwindcss": "4.3.5",
+		"typescript": "7.0.2",
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+		"vite-plus": "1.9.0",
+		"vitest": "5.1.2"
+	},
+	"overrides": {
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+	},
+	"allowScripts": {
+		"esbuild@0.28.2": true,
+		"workerd@1.20261203.1": true
+	}
+}

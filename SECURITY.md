@@ -3,30 +3,29 @@
 Version 0.1.0 | Proposed controls and release requirements, not a completed audit.
 
 ## 1. Trust boundaries and identities
-- Cloudflare Access protects the company hostname, with approved employee identities (SSO or configured email OTP) and MFA where available. Disable alternate unprotected Worker hostnames and preview links for production. Configure staging separately. No public signup.
-- Verify the signed `Cf-Access-Jwt-Assertion` at the Worker API using trusted Access JWKS, allowed RS256 algorithm, expected issuer and application audience, expiration and nbf. Use configured issuer, never derive trust from a token. Refresh trusted keys on rotation; reject unknown/bad signatures, unexpected service-token identities and unavailable verification unless a valid cached key remains. Static-assets routing may not expose `ctx.access`; do not rely on it. Do not accept a caller-provided email header as identity.
-- Resolve `(issuer, subject)` to an active app user; use verified identity email only for matching a pre-approved invite, then bind stable subject. Prevent account takeover on email changes/reuse. Apply Access plus active D1 membership for every data route, with actor/tenant/owner scopes in repositories. Offboarding revokes membership immediately and updates Access policy/session according to runbook.
-- Bootstrap first org/admin via reviewed operator migration/seed using approved identity, not a public API; seed only synthetic data in local/staging.
 
-## 2. Permission matrix
+The Worker verifies Firebase ID tokens using RS256 and Google's rotating Secure Token JWKS. It pins the project issuer and audience, verifies timestamps and UID, and requires a verified email and the Google provider. Firebase account lookup checks the current account, email and token revocation boundary on private requests. Verification failures deny access. The Worker also pins the hosted origin and independently checks the D1 account status.
 
-| Action | Member | Org admin | Platform operator |
+SSR serves a public shell. The browser initializes Firebase Auth after hydration and sends an ID token in the Authorization header to same-origin private APIs. Firebase refreshes ID tokens. Logout clears the current browser session. D1 stores the Firebase UID and account metadata. Management credentials and Firebase ID, access and refresh tokens stay out of D1, responses and logs.
+
+## 2. Roles and ownership
+
+| Action | User | Admin | Super Admin |
 |---|---|---|---|
-| Generate with own style, own samples/profile/history | Own only | Own only | No app permission by default |
-| Read another employee's sample/context/draft | No | No | No routine access; infrastructure access exceptional, controlled and audited |
-| Invite/deactivate organization members | No | Yes, within org | Approved bootstrap/recovery |
-| View usage | Own if exposed | Aggregate only | Operational metadata |
-| Export/delete personal stored content | Own only | Own only | Approved assistance without unnecessary disclosure |
-| Change production model/config/migrations | No | No | Approved CI/operator process |
+| Read own writing or export own stored data | Yes | Yes | Yes |
+| Read another user's private writing | Denied | Denied | Denied |
+| View platform users, aggregate usage or audit metadata | Denied | Yes | Yes |
+| Change status or quota | Denied | Users | Users and admins |
+| Grant platform roles | Approved D1 operator process | Approved D1 operator process | Approved D1 operator process |
 
-Roles do not cross organization boundaries. Prevent deleting/demoting last active admin; changes auditable. Recheck authorization at write completion. Do not use client-side hiding as security.
+Optional team roles are scoped to active memberships and independently authorized. Each public account receives a unique personal workspace. The Firebase UID, rather than an email lookup, binds an account to its owner. Account deletion checks recent Google authentication, removes private records and keeps a deactivated tombstone to block stale sessions. If the Firebase deletion call fails, the account stays closed and the user can retry after reauthentication.
 
 ## 3. Threat model
 
 | Threat | Required mitigation / verification |
 |---|---|
-| Broken access control or IDOR | Composite owner keys, scope all queries, negative tests with two orgs and two employees in same org; random IDs are not authorization |
-| Forged JWT / Access bypass | Verify signature/claims, reject invalid routes and tokens, test alternate hostname and preview |
+| Broken access control or IDOR | Composite owner keys, scope all queries, negative tests with two orgs and two users in the same workspace; random IDs are not authorization |
+| Forged Firebase ID token | Verify signature/claims, reject invalid routes and tokens, test alternate hostname and preview |
 | CSRF | Same-origin JSON API, validate Origin for state changes, no permissive CORS, reject cross-site form posts; use anti-CSRF token if cookie-based state changes require it |
 | SQL injection | Prepared D1 statements, schema validation, allowlisted sort/filter fields |
 | XSS / bidi spoofing | Escape plain text, avoid unsafe HTML, strict CSP compatible with app, isolate mixed-direction text, display suspicious control characters for review |
@@ -39,13 +38,15 @@ Roles do not cross organization boundaries. Prevent deleting/demoting last activ
 | Supply-chain compromise | Pinned lockfile, CI action pinning reviewed, dependency scan, reviewed updates and build provenance |
 
 ## 4. Data protection and consent
-Collect only business-approved text authored by the employee or explicitly permitted. Tell users to remove confidential client information, identifiers, financial/medical details, passwords and tokens. No chat scraping, automatic SMS/WhatsApp sending, monitoring of employee private accounts, or admin access to writing content. A sample upload is purpose-limited; a feedback edit is not automatic sample consent. User can revoke and export their own stored records. No raw input, feedback pair or unsaved generated text persisted by the app. Disable app-wide shared response caching, and avoid browser persistent storage for context/drafts; clear on sign-out. History is opt-in with expiry.
+Collect only business-approved text authored by the employee or explicitly permitted. Tell users to remove confidential client information, identifiers, financial/medical details, passwords and tokens. No chat scraping, automatic SMS/WhatsApp sending, monitoring of employee private accounts, or admin access to writing content. A sample upload is purpose-limited. User can revoke and export their own stored records. Raw draft inputs are transient. Explicitly submitted learning correction pairs have the separate retention described below. Shared response caching is disabled and the browser clears draft state on sign-out. History defaults to off. Opting in automatically saves completed generation output with a 30-day retrieval window. Generation reserves quota before inference. The default is 15 per user and the application limit is 500 per UTC day.
 
 Cloudflare Workers AI documentation states customer content is not used to train/improve models or services without explicit consent; model providers and applicable model licenses still require review. This does not eliminate all privacy risk. Verify current terms, subprocessors, storage/location and retention before real employee/client data is processed. Cloudflare regional processing/data residency capabilities depend on product/plan; no Saudi data residency or legal compliance is assumed. Obtain organizational privacy/legal approval, including Saudi PDPL or other applicable law where relevant; not a legal determination.
 
 AI Gateway is optional; if enabled, explicitly disable request/response body logging and shared inference caching, test logging configuration, and limit access. Provider-side operational data may follow separate terms. D1 Time Travel/backups can retain deleted records until expiry; explain limitations. No production samples in testing or CI.
 
 ## 5. HTTP and secret hygiene
+
+Account writes require the exact same origin, deny cross-site browser fetch metadata, validate JSON and body size, and apply a 30-request-per-minute limit per identity for account writes, provisioning, and export. The app uses no-store responses, disables framing, and escapes user text via React. No OTP, JWT, private sample, or Cloudflare management credential is stored in audit events or returned with admin metadata.
 Use HTTPS only, HSTS where appropriate, `Cache-Control:no-store` for authenticated dynamic responses, `X-Content-Type-Options:nosniff`, restrictive frame-ancestors and Referrer-Policy. Define and test CSP against compiled Vite app; avoid blanket `unsafe-inline`. Serve static assets with normal versioned caching only; assets must contain no private content. Enforce JSON content type and size/timeout limits. Never include raw request bodies, JWTs, sample text, output or secrets in errors/logs. Structured logs: request ID, route template, duration, status, provider error category, non-identifying usage. Retention and access are limited.
 
 ## 6. Incident response
@@ -57,3 +58,10 @@ Use HTTPS only, HSTS where appropriate, `Cache-Control:no-store` for authenticat
 
 ## 7. Security release gates
 JWT validation and bypass tests; cross-tenant and same-org cross-owner tests; admin privacy; CSRF/XSS/SQL injection cases; prompt injection and sample canaries; quota concurrency; no private text in logs, builds, caches or fixtures; dependency review; deletion/export tests; recovery drill; documented privacy approval. Any unresolved high/critical finding blocks launch. See [TESTING.md](TESTING.md), [DATABASE.md](DATABASE.md), [SOURCES.md](docs/SOURCES.md).
+
+## Real-time draft streaming
+
+Draft streams have private no-store headers. Provider reasoning is filtered before display. Cancelled and failed streams do not save partial text to D1. Usage metrics contain token counts and timestamps only.
+## Personalized learning
+
+Explicitly submitted corrections are retained separately from chat history for 7, 30 or 90 days. They are scoped to the submitting member and included in personal export until expiry. Only fixed, reviewed rule identifiers are promoted to generation. Pairs are treated as untrusted Workers AI input and are never included in the generation prompt.

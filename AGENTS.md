@@ -12,8 +12,8 @@ Read README.md, PRD.md, REQUIREMENTS.md, ARCHITECTURE.md, DATABASE.md, API.md, D
 - Record significant decisions as ADRs; update affected docs and changelog in the same change. If user requests a different stack, seek decision rather than silently switching.
 
 ## 3. Cloudflare architecture
-- New project: use Cloudflare CLI `cf` and typed config; verify current docs/CLI help/schema and prefer `cf cli search` for commands. If existing Wrangler config is present without typed config, keep Wrangler for that project; no unauthorized migration. No Firebase, Supabase, third-party DB or external AI API by default.
-- Use Workers Static Assets + Worker API, D1, Workers AI binding and Cloudflare Access as specified. Optional services only with evidence, approved ADR and cost/privacy review.
+- New project: use Cloudflare CLI `cf` and typed config; verify current docs/CLI help/schema and prefer `cf cli search` for commands. If existing Wrangler config is present without typed config, keep Wrangler for that project; no unauthorized migration. Firebase Authentication is approved for Google sign-in only. Keep all application storage and inference on Cloudflare.
+- Use Workers Static Assets + Worker API, D1, Workers AI binding and Firebase Authentication as specified. Optional services only with evidence, approved ADR and cost/privacy review.
 - Never create paid resources, change DNS/Access policies, run remote migration, deploy, push or merge without appropriate explicit authorization. Always verify target account/environment before changes; never use production data in tests. Confirm resource mutation status; do not assume command exit zero means success.
 - Use official current documentation, not guessed API shape. Keep dependencies and toolchain pinned; use local/test resources first. No hardcoded secret values in source, docs, tests, commits or client bundle.
 
