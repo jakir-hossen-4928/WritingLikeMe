@@ -1,9 +1,9 @@
 # HTTP API Specification
 
-Version 0.1.0 | Proposed contract, not a running service.
+Version 0.1.0 | Public health and the Firebase account, generation, platform and optional team routes below run locally. Additional style-engine contracts remain proposed.
 
 ## Conventions
-- Same-origin `/api/v1`, JSON UTF-8 (except explicitly streamed/downloaded exports in future). No public AI endpoint. All routes require verified Access identity; organization routes also require active membership. Auth redirects are handled by Access in browser; Worker returns a JSON error when a request reaches it without valid identity. `/api/v1/health` exposes minimal health only and is protected.
+- Same-origin JSON at `/api/v1`. Private requests require a verified Google Firebase ID token and an active D1 account. Team routes also require an active membership. `GET /api/v1/health` returns minimal public health.
 - Organization-scoped base: `/api/v1/orgs/{orgId}`. Never trust a user ID or role from body/query. Owner is derived from verified actor. Admin endpoints explicitly check role, never fetch private text.
 - JSON envelope: success `{ "data": ..., "requestId": "uuid" }`; error `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "fields": {} }, "requestId": "uuid" }`. No stack/provider messages. `Cache-Control: no-store` for API data and errors. Mutations require same-origin checks and JSON content type. Validate schemas; reject unknown fields.
 - Dates are ISO 8601 UTC strings. Cursor is opaque, validated and scoped to actor and filters. List `limit` 1–50 (default 20), response `{ items, nextCursor }`. No raw user data in cursor/logs.
@@ -11,12 +11,37 @@ Version 0.1.0 | Proposed contract, not a running service.
 
 ## Endpoints
 
-Paths below are relative to organization base unless absolute.
+Private endpoints use a Firebase Google ID token in Authorization: Bearer. Mutations require the exact application Origin. JSON bodies are capped at 16 KiB.
+
+`POST /api/v1/generate` supports `Accept: application/x-ndjson`. The response sends draft previews followed by one final `{ "message": "...", "saved": false }` record or a terminal error. Requests that omit the streaming media type continue to receive the JSON envelope.
+
+| Method and path | Behavior |
+|---|---|
+| `GET /api/v1/me` | Provisions the personal workspace and returns the actor, optional team memberships, profile, and expiry. |
+| `GET /api/v1/me/export` | Exports the signed-in user's own data after recent Google reauthentication. |
+| `DELETE /api/v1/me` | Removes personal data and deletes the Firebase account after Google reauthentication. |
+| `GET /api/v1/me/history` | Lists up to 50 unexpired saved drafts in the personal workspace. Use `limit` and `before` (the last item's `createdAt:id`) for older entries. |
+| `DELETE /api/v1/me/history` | Deletes one saved draft with `{ "id": "<draft UUID>" }` or clears all saved drafts with `{ "all": true }`. Returns the number deleted. |
+| `POST /api/v1/generate` | Generates a draft after onboarding and quota reservation. Body fields are `requestId`, `context`, `language`, `dialect`, `channel`, `variant`, optional `save` and optional `provider` (`workers-ai` or `gemini`). Workers AI is the default. Completed drafts save automatically when history is enabled. An explicit `save: false` skips saving. |
+| `GET /api/v1/platform/admin` | Admin and Super Admin only. Shows users, usage, configured AI status and audit metadata. |
+| `PATCH /api/v1/platform/admin/users/{userId}` | Sets status and generation limits within the caller's platform permissions. |
+| `PUT /api/v1/me/profile` | Updates the caller's profile and preferences, including up to 3,000 characters of multiline writing style notes. First onboarding may include one consented personal sample. |
+| `PUT /api/v1/me/gemini-key` | Stores or replaces the caller's API key from `{ "apiKey": "..." }` after Google reauthentication. Returns availability only. |
+| `DELETE /api/v1/me/gemini-key` | Removes the caller's stored Gemini key after Google reauthentication. |
+| `GET /api/v1/orgs/{orgId}/admin/dashboard` | Admin or owner only. Supports `q`, `status`, and `page`. Returns account metadata, active invitations, audit events, and 30-day aggregate usage. |
+| `POST /api/v1/orgs/{orgId}/admin/invitations` | Admins approve employee invitations. Owners can also approve admins. |
+| `DELETE /api/v1/orgs/{orgId}/admin/invitations/{inviteId}` | Revokes an outstanding invitation within the caller's role scope. |
+| `PATCH /api/v1/orgs/{orgId}/admin/members/{userId}` | Updates role or status, preserving the last active owner. |
+| `PATCH /api/v1/orgs/{orgId}/admin/settings` | Owner-only organization name update. |
+
+Suspended accounts receive `403 ACCOUNT_SUSPENDED`. Worker APIs expose signed-session expiry. Browser logout clears the Firebase SDK session.
+
+The following style-engine contracts are proposed. Relative paths use the organization base.
 
 | Method | Path | Purpose / access |
 |---|---|---|
 | GET | `/api/v1/me` | Actor, active memberships, capabilities; no other private text |
-| POST | `/api/v1/invitations/accept` | Accept valid pending invite for verified identity; idempotent |
+| DELETE | `/api/v1/me` | Delete the signed-in account after Google reauthentication. |
 | GET | `/api/v1/health` | Minimal status, no dependency secrets |
 | GET | `/samples?language=en&mode=whatsapp` | Own samples only |
 | POST | `/samples` | Add redacted, approved text sample |
@@ -107,7 +132,7 @@ Allowed tasks `draft`, `translate`, `rewrite`; style mode `personal` or `basic`;
     "message": "راجعوا التقرير وقولوا لنا وين المشاكل وايش التعديلات المطلوبة",
     "warnings": [],
     "profile": {"versionId": "version-uuid", "mode": "whatsapp", "sampleCount": 3, "fallback": false},
-    "modelId": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "modelId": "@cf/google/gemma-4-26b-a4b-it",
     "promptVersion": "draft-v1",
     "saved": false
   },
@@ -131,11 +156,11 @@ Allowed tasks `draft`, `translate`, `rewrite`; style mode `personal` or `basic`;
 }
 ```
 
-Verify owner, associated successful personal profile and active revision (no learning from basic mode until a profile exists). Original text is user-supplied when not retained; do not treat it as authenticated model evidence. Compare transiently; store only allowlisted style patch, short sanitized rationale and references. Return 201 proposal; create revision via `/versions` with proposal ID, then activate after user review. User can decline or submit edited text separately as a sample.
+This proposed feedback endpoint is superseded by the implemented Personalized learning API below. The original draft is submitted by the authenticated browser and treated as user-supplied evidence.
 
 ### Admin invitation
 
-`POST /admin/invitations`: `{ "email": "employee@example.invalid", "role": "member", "expiresInHours": 48 }`. Validate configured allowed identity rules; invitation is membership authorization, not a login token. User signs in via Access and matches verified email to accept. Expire/revoke pending invites, no public signup. Admin role escalation and account deletion require extra confirmation and audit.
+`POST /admin/invitations`: `{ "email": "employee@example.invalid", "role": "member", "expiresInHours": 48 }`. Validate configured allowed identity rules; invitation is membership authorization, not a login token. Optional team invitations remain separate from public Google sign-in. Admin role escalation and account deletion require extra confirmation and audit.
 
 ## Status and error codes
 
@@ -152,3 +177,10 @@ Verify owner, associated successful personal profile and active revision (no lea
 | 502/503/504 | `AI_UNAVAILABLE`, `SERVICE_UNAVAILABLE`, `AI_TIMEOUT` |
 
 Return 200 for success, 201 for new records, 202 pending/accepted, 204 for successful deletion (no body). Enforce bounded timeouts and redact error details. Add OpenAPI spec from runtime schemas during implementation, and contract tests to detect drift. See [DATABASE.md](DATABASE.md) and [SECURITY.md](SECURITY.md).
+
+## Real-time draft streaming
+
+The draft stream also sends a finalizing record before the terminal message. Draft variants include translate, tone and improve. A terminal error leaves any client preview incomplete.
+## Personalized learning
+
+Authenticated GET `/api/v1/me/learning` returns settings, counts, corrections and versions. Use `?view=profiles` for current language versions alone. POST with `action` supports `settings`, `analyze`, `edit`, `accept`, `reject`, `delete`, `restore` and `reset`. Analysis requires explicit consent and a caller-generated UUID. Acceptance and restore require the current revision.

@@ -1,6 +1,6 @@
 # Design System — WritingLikeMe
 
-Version 0.1.0 | Proposed; visual tokens are starting choices, not approved branding.
+The workspace uses the owner’s neutral reference for its palette and editor layout.
 
 ## 1. Product personality
 A quiet, professional writing workspace. Focus on the message, not AI decoration. Default output is plain text, not Markdown, and the user can edit every character. Avoid fake typing effects, distracting gradients and claims such as "100% human". Explain profile confidence and any limitations with concise language.
@@ -10,12 +10,13 @@ Use semantic CSS custom properties and test all combinations. Light mode first; 
 
 | Token | Light | Dark (proposed) | Usage |
 |---|---|---|---|
-| background | #F7F8FA | #101318 | App canvas |
-| surface | #FFFFFF | #191E26 | Panels and inputs |
-| text | #172033 | #F3F4F6 | Main text |
-| text-muted | #526079 | #AAB4C5 | Secondary labels |
-| primary | #2855C5 | #8FAAFF | Primary actions (verify foreground contrast) |
-| border | #D0D7E2 | #3B4555 | Decorative dividers; stronger contrast for interactive boundaries |
+| background | #F6F7F8 | #18191B | App canvas |
+| surface | #FFFFFF | #222326 | Panels and editors |
+| sidebar | #EDEFF1 | #202124 | Navigation |
+| text | #191A1C | #F3F3F4 | Main text |
+| text-muted | #52555C | #BABCC2 | Secondary labels |
+| primary | #242527 | #EDEDEE | Primary actions |
+| border | #D0D3D8 | #404248 | Dividers and panel edges |
 | success | #176641 | #72D5A0 | Confirmation, always text/icon too |
 | warning | #925C13 | #F8C778 | Review required |
 | danger | #B42318 | #FDA29B | Error or destructive action |
@@ -40,26 +41,20 @@ Use a desktop left navigation rail and mobile bottom navigation or accessible me
 ## 4. Main workspace wireframe
 
 ```text
-+------------------------------------------------------------+
-| WritingLikeMe       Organization              Account     |
-+------------------------------------------------------------+
-| Write | Profiles | Samples | History | Settings            |
-+------------------------------------------------------------+
-| What do you want to say?                                  |
-| [ editable multiline context                            ]  |
-| Language [Arabic]  Mode [WhatsApp]  Dialect [Saudi]        |
-| Style [My style]  Profile: Arabic / WhatsApp · approved    |
-| [ ] Save to history (30 days)             [Generate]       |
-+------------------------------------------------------------+
-| Your draft                   Ready for review / warnings   |
-| [ editable plain-text message, with correct RTL          ]  |
-| [Copy]  [Regenerate]  [Save]  [Suggest learning from edit]   |
-+------------------------------------------------------------+
-| Review meaning before sending. Nothing is sent automatically.|
-+------------------------------------------------------------+
++------------------+-----------------------------------------+
+| WritingLikeMe    | Writing Workspace               Account |
+| + New message    +-----------------------------------------+
+| Workspace        |         What do you want to say?        |
+| Style Studio     | [ Context                             ] |
+| History          | [ English ] [ Sample style ] [ Type ]  |
+| Learning         |                         [ Generate ]   |
+| Settings         |                                         |
+|                  | [ Your message                        ] |
+|                  | [ Copy / Rewrite / Length   Approve   ] |
++------------------+-----------------------------------------+
 ```
 
-Desktop: 2-column input/output when >= 1024px; below that stack vertically. Keep generate accessible and show progress without fake percentages. Cancel clears local wait but explain that inference may already have been billed. Avoid automatic clipboard reads; copy is a deliberate action. Use an aria-live polite success message.
+The shell fills the viewport edge to edge. On desktop, a compact left sidebar sits beside the workspace header and editors. The context editor and draft use the available workspace width and stack at every viewport size. Put the output language, sample style, message type, and Generate control below the context editor. New drafts default to English. On mobile, move the sidebar into a menu and let the form controls wrap. Keep the action labels visible and announce copy feedback with a polite live region.
 
 ## 5. Onboarding, profiles and feedback
 - Consent page: clear explanation of why samples are used, approved provider, retention and deletion; never pre-check consent.

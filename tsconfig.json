@@ -4,7 +4,7 @@
 		"lib": ["es2024", "dom", "dom.iterable"],
 		"module": "preserve",
 		"moduleResolution": "bundler",
-		"types": ["@cloudflare/vitest-plugin/types"],
+		"types": ["@cloudflare/vitest-plugin/types", "vite/client"],
 		"jsx": "react-jsx",
 		"strict": true,
 		"noUnusedLocals": true,
@@ -13,7 +13,6 @@
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
 		"isolatedModules": true,
-		"verbatimModuleSyntax": true,
 		"skipLibCheck": true
 	},
 	"include": [

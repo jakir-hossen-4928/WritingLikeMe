@@ -1,8 +1,9 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
+import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
-// Environment worker names come from DEPLOYMENT.md §1. No resource is created
-// by this file; only `cf deploy` (which requires explicit approval) provisions.
+declare const process: { env: Record<string, string | undefined> };
+
+// Hosted D1 bindings use the databases recorded in DEPLOYMENT.md. CI uses synthetic AI.
 export default defineConfig(({ mode }) => ({
 	worker: {
 		name:
@@ -10,21 +11,51 @@ export default defineConfig(({ mode }) => ({
 				? "writinglikeme-staging"
 				: mode === "production"
 					? "writinglikeme-prod"
-					: "writinglikeme",
+					: "writinglikeme-dev",
 		compatibilityDate: "2026-12-03",
 		entrypoint,
-		// Worker-first API routing with an SPA shell for every other path, so an
-		// unknown /api/* request returns JSON 404 instead of index.html.
+		workersDev: false,
+		previewUrls: false,
+		...(mode === "production" ? { domains: ["writinglikeme.inventortech.sa"] } : {}),
+		observability: {
+			enabled: true,
+			redactQueryString: true,
+			logs: { enabled: true, invocationLogs: false },
+			traces: { enabled: false },
+		},
 		assets: {
-			notFoundHandling: "single-page-application",
-			runWorkerFirst: ["/api/*"],
+			runWorkerFirst: ["/api", "/api/*"],
 		},
 		env: {
-			// `AI` is deliberately not declared yet: an unused AI binding makes the
-			// local test runtime call out for authentication, and PR checks must run
-			// with no Cloudflare credentials (SECURITY.md §3, TESTING.md §5).
-			// Add it together with the Workers AI adapter in WLM-008.
-			DB: bindings.d1({ name: "writinglikeme" }),
+			GEMINI_KEY_ENCRYPTION_SECRET: bindings.secret(),
+			...(mode === "production"
+				? {
+						APP_ORIGIN: bindings.text("https://writinglikeme.inventortech.sa"),
+					}
+				: mode === "staging"
+					? {
+							APP_ORIGIN: bindings.secret(),
+						}
+					: {}),
+			AI:
+				mode === "production" || mode === "staging"
+					? bindings.ai()
+					: mode === "development" && !process.env.CI
+						? bindings.ai({ dev: { remote: true } })
+						: undefined,
+			DB: bindings.d1({
+				...(mode === "production"
+					? { id: "0b96dccb-0982-4e13-8481-4d81b894b143" }
+					: mode === "staging"
+						? { id: "c47c49ab-4104-42d1-85a4-b35d3e06ab1d" }
+						: {}),
+				name:
+					mode === "production"
+						? "writinglikeme-prod"
+						: mode === "staging"
+							? "writinglikeme-staging"
+							: "writinglikeme-dev",
+			}),
 		},
 	},
 }));

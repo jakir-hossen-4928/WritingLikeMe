@@ -1,8 +1,9 @@
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../../src/worker/index.ts";
 
 function call(path: string): Promise<Response> {
-	return Promise.resolve(worker.fetch(new Request(`https://example.invalid${path}`)));
+	return worker.fetch(new Request(`https://example.invalid${path}`), env);
 }
 
 describe("Worker API handler", () => {

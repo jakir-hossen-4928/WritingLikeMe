@@ -1,16 +1,26 @@
 import { expect, test } from "@playwright/test";
+import { firebaseFixture } from "./firebase-fixture.ts";
 
-test("serves the SPA shell for the root route", async ({ page }) => {
+test("renders the root route in the browser", async ({ page }) => {
+	await firebaseFixture(page, false);
 	await page.goto("/");
-	await expect(page.getByRole("heading", { level: 1, name: "WritingLikeMe" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Welcome to WritingLikeMe" }),
+	).toBeVisible();
 });
 
-test("falls back to index.html for unknown client routes", async ({ request }) => {
+test("returns a server-rendered HTML 404 for an unknown page", async ({ request }) => {
 	const response = await request.get("/some/client/route");
-
-	expect(response.status()).toBe(200);
+	expect(response.status()).toBe(404);
 	expect(response.headers()["content-type"]).toContain("text/html");
-	expect(await response.text()).toContain('<div id="root">');
+	expect(await response.text()).not.toContain("Draft editor");
+});
+
+test("server renders the application before JavaScript runs", async ({ request }) => {
+	const response = await request.get("/");
+	expect(response.status()).toBe(200);
+	expect(await response.text()).toContain("Checking your session");
+	expect(await response.text()).not.toContain("Draft editor");
 });
 
 test("serves the health endpoint as a JSON envelope", async ({ request }) => {
@@ -27,7 +37,7 @@ test("serves the health endpoint as a JSON envelope", async ({ request }) => {
 	expect(body.requestId).toBeTruthy();
 });
 
-test("returns a JSON 404, not the SPA shell, for unknown API routes", async ({ request }) => {
+test("returns a JSON 404 for unknown API routes", async ({ request }) => {
 	const response = await request.get("/api/v1/does-not-exist");
 
 	expect(response.status()).toBe(404);

@@ -11,3 +11,7 @@ Decisions are proposed for the specification baseline. Confirm before production
 | [0005](0005-reliability-and-retrieval.md) | D1 atomic quotas/idempotency; defer extra infrastructure | Proposed |
 | [0006](0006-engineering-and-release-process.md) | Issue-driven workflow, CI, staged release | Proposed |
 | [0007](0007-cf-cli-and-vite-plus-toolchain.md) | `cf` CLI + Vite+ toolchain, exact pins, spec docs excluded from formatting | Accepted |
+| [0008](0008-tanstack-start-on-workers.md) | TanStack Start SSR on Workers with the existing typed `cf` workflow | Accepted |
+| [0009](0009-cloudflare-access-employee-auth.md) | Cloudflare Access identity and D1 employee authorization | Superseded by 0010 |
+| [0010](0010-firebase-google-public-auth.md) | Public Firebase Google identity and Cloudflare D1 workspaces | Accepted |
+| [0011](0011-consent-based-personal-learning.md) | Consent-based corrections and per-language preference revisions | Accepted |
