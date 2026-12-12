@@ -16,8 +16,8 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		db,
 		(env as typeof env & { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
 	);
-	const issuer = "https://securetoken.google.com/writinglikeme-inventortech";
-	const audience = "writinglikeme-inventortech";
+	const audience = "writinglikeme-contributor-test";
+	const issuer = "https://securetoken.google.com/" + audience;
 	const origin = "https://writinglikeme.inventortech.sa";
 	const { publicKey, privateKey } = await generateKeyPair("RS256");
 	const key = await exportJWK(publicKey);
@@ -45,6 +45,7 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		DB: db,
 		APP_ORIGIN: origin,
 		FIREBASE_API_KEY: "synthetic-key",
+		FIREBASE_PROJECT_ID: audience,
 		GEMINI_KEY_ENCRYPTION_SECRET: btoa(
 			String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))),
 		),

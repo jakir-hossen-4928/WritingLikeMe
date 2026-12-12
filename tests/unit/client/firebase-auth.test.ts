@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllEnvs());
 test("shares a forced renewal and reuses the renewed token for late rejections", async () => {
 	vi.stubEnv("VITE_FIREBASE_API_KEY", "test-key");
 	vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "example.invalid");
-	vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "writinglikeme-inventortech");
+	vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "writinglikeme-contributor-test");
 	vi.stubEnv("VITE_FIREBASE_APP_ID", "test-app");
 	let token = "old";
 	let complete = () => {};

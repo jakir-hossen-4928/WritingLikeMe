@@ -190,8 +190,8 @@ export async function exportPersonalData(db: D1Database, userId: string) {
 export async function deletePersonalAccount(env: IdentityEnv, identity: FirebaseIdentity) {
 	const db = env.DB;
 	const user = await db
-		.prepare("SELECT id,deleted_at AS deletedAt FROM users WHERE firebase_uid=?")
-		.bind(identity.uid)
+		.prepare("SELECT id,deleted_at AS deletedAt FROM users WHERE firebase_uid=? AND issuer=?")
+		.bind(identity.uid, identity.issuer)
 		.first<{ id: string; deletedAt: number | null }>();
 	if (!user) return "missing";
 	if (!user.deletedAt) {
