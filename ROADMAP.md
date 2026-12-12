@@ -58,9 +58,9 @@ The streaming composer uses the same endpoint for generation and revisions. Broa
 
 FR-10 implements reviewable opt-in learning from individual corrections. Provider evaluation across longer multilingual rewrites and a periodic retention sweep remain follow-up work.
 
-## Lovable workspace integration
+## Workspace and navigation
 
-The local integration branch covers the workspace and navigation redesign for WLM-012, saved message navigation for WLM-013 and learning presentation for WLM-014. The preview's disconnected account and data implementations were excluded. Remaining acceptance work includes live Google registration and return sign-in with a test account, provider streaming on an approved environment, and the native mobile keyboard and safe-area checks. WLM-006 sample management and WLM-007 explicit profile selection remain separate backend capabilities.
+The current interface covers the workspace and navigation redesign for WLM-012, saved message navigation for WLM-013 and learning presentation for WLM-014. Remaining acceptance work includes live Google registration and return sign-in with a test account, provider streaming in an approved environment, and native mobile keyboard and safe-area checks. WLM-006 sample management and WLM-007 explicit profile selection remain separate backend capabilities.
 
 ## Public landing page
 

@@ -1,6 +1,6 @@
 # WritingLikeMe public landing page
 
-Branch: feature/lovable-ui-integration. Scope covers WLM-005 entry and onboarding, WLM-012 workspace navigation and public discovery.
+Scope covers WLM-005 entry and onboarding, WLM-012 workspace navigation and public discovery.
 
 ## Implemented
 

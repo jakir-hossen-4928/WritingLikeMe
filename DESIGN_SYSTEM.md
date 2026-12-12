@@ -72,11 +72,11 @@ Buttons (primary/secondary/destructive/loading), accessible select/radio/checkbo
 ## 8. Accessibility and QA
 Use semantic headings and landmarks, form labels, focus traps/return in dialogs, error summaries and keyboard navigation; 200% zoom without clipping, responsive 320px width, reduced motion, adequate contrast and accessible touch targets. Test English and Arabic on desktop and mobile. Maintain component stories or fixture screens if useful, and visual regressions for both directions. See [TESTING.md](TESTING.md).
 
-## Lovable workspace
+## Writing workspace
 
 The shell uses a 260 px desktop sidebar, a 72 px collapsed rail and a sliding modal drawer below 768 px. The header and sidebar stay in place while the page scrolls independently. The writing column is capped at 820 px. After generation starts, the composer stays at the lower edge of the scrolling workspace. The response editor keeps a fixed height during streaming and scrolls its own text.
 
-The interface uses the Lovable neutral tokens in src/client/styles.css, the original light and dark palette, and the source's composer chips, response actions and starter cards. Theme settings follow Light, Dark or System and the interface can switch between English and Arabic. Existing browser overrides keep their storage keys. Logical spacing, Arabic/Urdu text direction, dialog focus management and reduced motion apply throughout the workspace.
+The interface uses the light and dark palettes in `src/client/styles.css` across composer chips, response actions and starter cards. Theme settings offer Light, Dark and System, and the interface can switch between English and Arabic. Existing browser overrides keep their storage keys. Logical spacing, right-to-left text direction, dialog focus management and reduced motion apply throughout the workspace.
 
 The public landing header uses a sun or moon button to switch to the opposite theme. Choosing the system’s current theme returns the page to following the system preference. The icon button has a localized accessible label that names the theme it will switch to.
 
@@ -84,7 +84,7 @@ The account screens use the same tokens, headings and controls. They render exis
 
 ## Shared interface tokens
 
-The existing Lovable presentation uses neutral surfaces, a restrained green action/focus tint and semantic danger colors. The theme palette and interface scale live in src/client/styles.css. Tailwind utilities consume the same colors and radii.
+The interface uses neutral surfaces, a green tint for actions and focus, and distinct colors for destructive actions. The theme palette and interface scale live in `src/client/styles.css`. Tailwind utilities consume the same colors and radii.
 
 | Role | Scale |
 | --- | --- |

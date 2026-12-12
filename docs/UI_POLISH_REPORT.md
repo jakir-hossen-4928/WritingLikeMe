@@ -1,6 +1,6 @@
 # WritingLikeMe UI polish report
 
-The WLM-012 workspace and navigation, WLM-013 history and WLM-014 learning surfaces now share a visual system with account onboarding, profile, provider settings, administration and public pages. This is a presentation change on feature/lovable-ui-integration.
+The WLM-012 workspace and navigation, WLM-013 history and WLM-014 learning surfaces share a visual system with account onboarding, profile, provider settings, administration and public pages.
 
 ## Audit findings and fixes
 
@@ -54,7 +54,7 @@ The provider panel is below the profile form. Additional screenshots show [the d
 
 | Check | Observed result |
 | --- | --- |
-| npm run check with application paths | Pass. Binding types and route tree regenerated. Formatting, lint and strict TypeScript passed. The unrelated local Lovable export stayed outside the checked paths. |
+| npm run check with application paths | Pass. Binding types and route tree regenerated. Formatting, lint and strict TypeScript passed. |
 | npm run test:unit | Pass, 3 tests. |
 | npm run test:integration | Pass, 8 local Worker/D1 tests. |
 | npm run test:e2e -- --workers=2 | Pass, 18 Chromium tests. Included input and keyboard interactions, Arabic RTL, theme before hydration, permissions, history and fixture-backed streaming cancellation. |

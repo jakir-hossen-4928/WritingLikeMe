@@ -1,10 +1,8 @@
-# WritingLikeMe Lovable UI integration
+# WritingLikeMe workspace interface integration
 
 **Requirements** WLM-012 writer, WLM-013 saved history and WLM-014 personalized learning.
 
-**Source** Lovable main commit [f520fba2ca8844255d444dab0127f584f5afc444](https://github.com/jakir-hossen-4928/writing-like-me/commit/f520fba2ca8844255d444dab0127f584f5afc444).
-
-**Target** feature/lovable-ui-integration, based on 8cb677de1cbb559b6ddad7f5ef4dc226cd4ad22d. The baseline is retained as rollback/lovable-ui-integration-base.
+**Baseline** WritingLikeMe commit `8cb677de1cbb559b6ddad7f5ef4dc226cd4ad22d`.
 
 ## Integration
 
@@ -12,16 +10,14 @@
 | --- | --- |
 | Application shell | Adapted App, AppShell, Preferences, Modal and GoogleSignInButton. The shell owns drawer, collapse and account menus. App still gates route content on the existing account and onboarding state. |
 | Writing workspace | Adapted MessageComposer, MessageResponse, starter cards and response controls. The local workspace still validates inputs and owns request lifetime, provider selection, preview consumption and final editing. |
-| Learning Center and Style Studio | Applied the Lovable tokens, page heading and consent panel to the working pages. Correction comparison, decisions and version restoration are from the authenticated learning API. |
+| Learning Center and Style Studio | Updated the theme, page heading and consent panel. Correction comparison, decisions and version restoration use the authenticated learning API. |
 | Profile and administration | Restyled the existing forms, with their original actions, consent controls and capability checks. |
 | History | Adapted SearchDialog, recent drafts, grouped history and saved-draft detail. Existing deletion and retention controls remain functional. |
 | Styles and dependencies | Replaced the old workspace shell, editor and styles. Removed the unused textarea wrapper. Added pinned Radix dialog 1.1.15, dropdown menu 2.1.16 and popover 1.1.15. The existing npm lockfile and Vite/Cloudflare configuration remain in use. |
 
-The Lovable disabled session, catch-all 503, preview screens, fixture, migration references and unused component library were inspected and excluded. The source reference needed a one-token JSX repair in the temporary clone to render its workspace for screenshots.
+## Toolchain
 
-## Source and toolchain comparison
-
-The reference uses Bun, TanStack Start 1.168.61, Router 1.170.42 and the Lovable Vite preset. Its Vitest tests exercise preview interactions. The integration target uses npm, Start 1.170.1, Router 1.171.0, Vite+ with the Cloudflare plugin, Workers-runtime Vitest tests and Playwright. The local TanStack build regenerates its own route tree. The reference API routes and alternate server entry are absent from the integrated application.
+The application uses npm, TanStack Start 1.170.1, TanStack Router 1.171.0, Vite+ with the Cloudflare plugin, Workers-runtime Vitest tests and Playwright. The local TanStack build regenerates its route tree.
 
 ## Files
 
@@ -48,12 +44,12 @@ No production database migration, resource mutation, push or deployment was perf
 
 ## Screenshot evidence
 
-| View | Baseline | Integrated | Lovable reference |
-| --- | --- | --- | --- |
-| Desktop | [Previous workspace](ui-integration/before-desktop-workspace.png) | [Workspace at 1440 px](ui-integration/after-1440.png) | [Reference at 1440 px](ui-integration/reference-1440.png) |
-| Mobile | [Previous Arabic dark workspace](ui-integration/before-mobile-arabic-dark.png) | [Workspace at 390 px](ui-integration/after-390.png), [Arabic dark at 320 px](ui-integration/mobile-arabic-dark.png) | [Reference at 390 px](ui-integration/reference-390.png) |
+| View | Baseline | Integrated |
+| --- | --- | --- |
+| Desktop | [Previous workspace](ui-integration/before-desktop-workspace.png) | [Workspace at 1440 px](ui-integration/after-1440.png) |
+| Mobile | [Previous Arabic dark workspace](ui-integration/before-mobile-arabic-dark.png) | [Workspace at 390 px](ui-integration/after-390.png), [Arabic dark at 320 px](ui-integration/mobile-arabic-dark.png) |
 
-The baseline and integrated signed-in browser screenshots use synthetic test fixtures. The reference screenshots show the Lovable development preview.
+The baseline and integrated signed-in browser screenshots use synthetic test fixtures.
 
 ## Verification results
 
@@ -73,7 +69,7 @@ The stream fixture verified incremental chunks, stable editor geometry, final ed
 
 ## Verification environment
 
-The application ran in the local Worker with CI=true so the automated browser tests used synthetic accounts and provider streams. A separate browser smoke run opened the real Firebase OAuth handler from localhost and stopped before credential entry. The untracked writing-like-me-main export appeared in the project during work and was preserved. Formatting and linting target the application files, and Tailwind scans the application source directories.
+The application ran in the local Worker with `CI=true` so the automated browser tests used synthetic accounts and provider streams. A separate browser smoke run opened the real Firebase OAuth handler from localhost and stopped before credential entry.
 
 ## Limits and verification boundaries
 
@@ -81,6 +77,6 @@ The application ran in the local Worker with CI=true so the automated browser te
 - Live Google credential completion, a hosted D1 account, real Workers AI and Gemini calls, and a physical mobile keyboard require an approved test account and test environment. Browser viewport tests cover layout, but cannot establish native keyboard and safe-area behavior.
 - The production bundle still emits a large JavaScript chunk warning.
 
-## Rollback
+## Baseline checkout
 
-The integration branch and baseline ref allow a clean comparison without touching local edits. To inspect or run the baseline, create a separate checkout with git worktree add --detach ../WritingLikeMe-baseline rollback/lovable-ui-integration-base. Install dependencies from that checkout's lockfile and use its local development workflow. Production needs no rollback because the integration was never deployed.
+To inspect the baseline, run `git worktree add --detach ../WritingLikeMe-baseline 8cb677d`. Install dependencies from that checkout's lockfile and use its local development workflow.

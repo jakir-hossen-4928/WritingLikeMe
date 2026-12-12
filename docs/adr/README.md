@@ -16,7 +16,7 @@ Decisions are proposed for the specification baseline. Confirm before production
 | [0010](0010-firebase-google-public-auth.md) | Public Firebase Google identity and Cloudflare D1 workspaces | Accepted |
 | [0011](0011-consent-based-personal-learning.md) | Consent-based corrections and per-language preference revisions | Accepted |
 
-| [0012](0012-lovable-presentation-integration.md) | Lovable presentation with the existing TanStack and Worker application | Accepted |
+| [0012](0012-workspace-interface.md) | Workspace interface with the existing TanStack and Worker application | Accepted |
 | [0013](0013-opt-in-history-input.md) | Input and output in opt-in draft history | Accepted |
 
 | [0014](0014-public-landing-and-workspace-entry.md) | Public landing page and Firebase workspace entry routing | Accepted |

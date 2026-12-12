@@ -22,7 +22,7 @@
 - Refined the workspace, forms, account pages and overlays with shared typography, controls, theme colors and responsive spacing.
 - Added keyboard-friendly composer and settings selects, localized administration labels, first-paint appearance and a focused confirmation for history deletion.
 
-- Integrated the Lovable sidebar, mobile drawer, writer, response actions, Google sign-in styling and account screens with the existing Firebase and Cloudflare backend.
+- Updated the sidebar, mobile drawer, writer, response actions, Google sign-in styling and account screens.
 - Added saved draft search and reopening, date grouping and System appearance.
 
 

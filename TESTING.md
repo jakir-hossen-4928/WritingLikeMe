@@ -73,7 +73,7 @@ The streaming browser fixture verifies visible text before completion, cancellat
 
 FR-10 integration cases exercise owner isolation, consent, persistence, idempotency, analysis, concurrent approval, version restore and per-language prompt construction. Use synthetic text for provider checks and browser fixtures.
 
-## Lovable integration checks
+## Workspace interface checks
 
 Run npm run check, npm run test:unit, npm run test:integration, npm run test:e2e and npm run build. To exercise the local Worker without enabling remote AI, set CI=true for npm run dev and point PLAYWRIGHT_BASE_URL to that local server.
 

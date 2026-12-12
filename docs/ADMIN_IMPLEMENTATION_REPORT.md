@@ -1,6 +1,6 @@
 # Administration and AI cost management
 
-The local change extends WLM-005, WLM-009, WLM-015 and WLM-017 on feature/lovable-ui-integration. It preserves the public site, workspace, Google authentication, D1, streaming, history and personalized learning.
+The local change extends WLM-005, WLM-009, WLM-015 and WLM-017. It preserves the public site, workspace, Google authentication, D1, streaming, history and personalized learning.
 
 ## Delivered
 

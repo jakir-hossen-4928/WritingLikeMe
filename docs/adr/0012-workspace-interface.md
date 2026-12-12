@@ -1,8 +1,8 @@
-# ADR 0012 — Integrate the Lovable presentation with the existing application
+# ADR 0012 — Integrate the workspace interface with the existing application
 
-Status: Accepted for the local integration branch.
+Status: Accepted.
 
-The Lovable export provides a visual reference and browser components. Its preview runs with a disabled account adapter and a catch-all 503 response. WritingLikeMe already owns Firebase identity, D1 records, quota checks, generation and consented learning.
+The design prototype provided a visual reference and browser components. WritingLikeMe owns Firebase identity, D1 records, quota checks, generation and consented learning.
 
 Port the shell and view components into the existing TanStack application. Keep the local route tree, Worker entry, data contracts, authentication and API handlers. Use the three Radix primitives needed by those views and resolve them with the existing npm lockfile. Saved draft navigation and search reuse the paginated history endpoint.
 

@@ -109,11 +109,11 @@ The authenticated Worker consumes provider SSE and streams newline-delimited JSO
 
 The authenticated Learning Center (FR-10) accepts an explicit before/after correction separately from generation. Workers AI evaluates bounded candidate rules. The Worker applies only the latest accepted D1 revision for the requested output language, below explicit writing preferences in prompt priority.
 
-## Lovable UI integration
+## Workspace interface
 
 TanStack routes still render through the existing Worker entry. App keeps the account and onboarding gates and keys the authenticated workspace by actor. AppShell owns navigation, recent history and modal visibility. MessageComposer and MessageResponse are presentation components. WritingWorkspace still owns request validation, the NDJSON reader, cancellation, final draft state and correction submission.
 
-Firebase provides ID tokens through the existing account session. Authenticated same-origin requests reach the existing D1-backed account handlers and provider adapters. History search paginates the existing owner-scoped list and filters in memory. Search terms and message data stay out of browser storage. See [ADR 0012](docs/adr/0012-lovable-presentation-integration.md).
+Firebase provides ID tokens through the existing account session. Authenticated same-origin requests reach the existing D1-backed account handlers and provider adapters. History search paginates the existing owner-scoped list and filters in memory. Search terms and message data stay out of browser storage. See [ADR 0012](docs/adr/0012-workspace-interface.md).
 
 ## Public entry and authenticated workspace
 
