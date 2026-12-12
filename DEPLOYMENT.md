@@ -55,3 +55,7 @@ Public signup always creates a User. The platform UI manages active or suspended
 Record the release version, model and prompt version, resource IDs and operator. Monitor Firebase availability, Workers 5xx/429, D1 throughput, quota exhaustion and Workers AI cost. Keep message text, IDs from authentication tokens and credentials out of logs. Use explicit authorization for deployments and remote migrations.
 
 Test fresh and forward migrations locally and rehearse isolation and recovery in staging. Worker rollback restores code. D1 recovery needs separate review and reconciliation of completed account deletions before reopening service. Document measured recovery objectives and use synthetic data for rehearsals.
+
+## Platform release
+
+Apply migration 0007 after 0006 in the approved environment before deploying the new Worker. See docs/ADMIN_GUIDE.md for initial Super Admin provisioning and optional least-privilege analytics. Verify actual provider token reporting and compare estimates against Cloudflare before release.

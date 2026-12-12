@@ -15,3 +15,10 @@ Decisions are proposed for the specification baseline. Confirm before production
 | [0009](0009-cloudflare-access-employee-auth.md) | Cloudflare Access identity and D1 employee authorization | Superseded by 0010 |
 | [0010](0010-firebase-google-public-auth.md) | Public Firebase Google identity and Cloudflare D1 workspaces | Accepted |
 | [0011](0011-consent-based-personal-learning.md) | Consent-based corrections and per-language preference revisions | Accepted |
+
+| [0012](0012-lovable-presentation-integration.md) | Lovable presentation with the existing TanStack and Worker application | Accepted |
+| [0013](0013-opt-in-history-input.md) | Input and output in opt-in draft history | Accepted |
+
+| [0014](0014-public-landing-and-workspace-entry.md) | Public landing page and Firebase workspace entry routing | Accepted |
+| [0015](0015-platform-inference-metering.md) | Platform inference metering and usage controls | Accepted |
+| [0016](0016-silent-session-validation.md) | Preserve the mounted session during credential renewal | Accepted |

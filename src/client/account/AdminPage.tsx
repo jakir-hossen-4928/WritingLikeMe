@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Administration, Membership, Role } from "../../shared/account.ts";
@@ -14,6 +15,12 @@ function Dashboard({ membership }: { membership: Membership }) {
 		member: t("Employee", "موظف"),
 		admin: t("Admin", "مسؤول"),
 		owner: t("Owner", "مالك"),
+	};
+	const actionLabels: Record<string, string> = {
+		"invitation.created": t("Invitation created", "تم إنشاء دعوة"),
+		"invitation.revoked": t("Invitation revoked", "تم إلغاء دعوة"),
+		"membership.updated": t("Membership updated", "تم تحديث العضوية"),
+		"organization.renamed": t("Organization renamed", "تم تغيير اسم المؤسسة"),
 	};
 	const isOwner = membership.role === "owner";
 	const prefix = `/api/v1/orgs/${encodeURIComponent(membership.orgId)}/admin`;
@@ -149,7 +156,10 @@ function Dashboard({ membership }: { membership: Membership }) {
 							{employee.name && <p dir="auto">{employee.email}</p>}
 							<p>
 								{roles[employee.role]} ·{" "}
-								{employee.status === "active" ? t("Active", "نشط") : t("Suspended", "موقوف")} ·{" "}
+								<span className="status-badge" data-status={employee.status}>
+									{employee.status === "active" ? t("Active", "نشط") : t("Suspended", "موقوف")}
+								</span>
+								{" · "}
 								{employee.onboarded
 									? t("Onboarded", "مكتمل الإعداد")
 									: t("Onboarding pending", "الإعداد قيد الانتظار")}
@@ -294,7 +304,11 @@ function Dashboard({ membership }: { membership: Membership }) {
 					<ul>
 						{data.audit.map((entry) => (
 							<li key={entry.id}>
-								{entry.action} · {new Date(entry.createdAt).toLocaleString(locale)}
+								{actionLabels[entry.action] ?? t("Organization activity", "نشاط المؤسسة")}
+								{" · "}
+								<time dateTime={new Date(entry.createdAt).toISOString()}>
+									{new Date(entry.createdAt).toLocaleString(locale)}
+								</time>
 							</li>
 						))}
 					</ul>
@@ -317,11 +331,20 @@ export function AdminPage() {
 	if (!membership || !session.profile) return <AccountStatus state="access-denied" />;
 	return (
 		<>
-			<h1>{locale === "ar" ? "إدارة المؤسسة" : "Organization administration"}</h1>
+			<div className="tool-heading account-heading">
+				<span className="tool-symbol">
+					<Users size={24} />
+				</span>
+				<h1>{locale === "ar" ? "إدارة المؤسسة" : "Organization administration"}</h1>
+			</div>
 			{memberships.length > 1 && (
 				<label className="org-select">
 					{locale === "ar" ? "المؤسسة" : "Organization"}
-					<select value={membership.orgId} onChange={(event) => setSelected(event.target.value)}>
+					<select
+						aria-label={locale === "ar" ? "المؤسسة" : "Organization"}
+						value={membership.orgId}
+						onChange={(event) => setSelected(event.target.value)}
+					>
 						{memberships.map(({ orgId, organizationName }) => (
 							<option key={orgId} value={orgId}>
 								{organizationName}

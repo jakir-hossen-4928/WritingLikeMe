@@ -28,6 +28,16 @@ export default defineConfig(({ mode }) => ({
 		},
 		env: {
 			GEMINI_KEY_ENCRYPTION_SECRET: bindings.secret(),
+			...(process.env.WLM_ENABLE_CLOUDFLARE_ANALYTICS === "1" &&
+			(mode === "production" || mode === "staging")
+				? {
+						CF_ANALYTICS_TOKEN: bindings.secret(),
+						CF_ANALYTICS_ACCOUNT_ID: bindings.secret(),
+						CF_ANALYTICS_SCRIPT: bindings.text(
+							mode === "production" ? "writinglikeme-prod" : "writinglikeme-staging",
+						),
+					}
+				: {}),
 			...(mode === "production"
 				? {
 						APP_ORIGIN: bindings.text("https://writinglikeme.inventortech.sa"),

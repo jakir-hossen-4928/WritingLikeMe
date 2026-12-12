@@ -1,3 +1,4 @@
+import { BookOpen, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	learningLanguage,
@@ -22,6 +23,16 @@ export function LearningCenter() {
 	const [reset, setReset] = useState(false);
 	const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
 	const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
+	const statusLabels = {
+		processing: t("Analyzing", "جارٍ التحليل"),
+		failed: t("Analysis failed", "تعذّر التحليل"),
+		none: t("No suggestion", "لا يوجد اقتراح"),
+		pending: t("For review", "للمراجعة"),
+		accepted: t("Accepted", "مقبول"),
+		rejected: t("Rejected", "مرفوض"),
+		superseded: t("Replaced", "تم الاستبدال"),
+	};
+
 	useEffect(() => {
 		const controller = new AbortController();
 		void accountRequest<LearningOverview>(endpoint, "GET", undefined, controller.signal)
@@ -51,7 +62,12 @@ export function LearningCenter() {
 	}
 	return (
 		<section className="panel section-panel account-panel learning-panel">
-			<h1>{t("Learning Center", "مركز التعلّم")}</h1>
+			<div className="tool-heading account-heading">
+				<span className="tool-symbol">
+					<BookOpen size={24} />
+				</span>
+				<h1>{t("Learning Center", "مركز التعلّم")}</h1>
+			</div>
 			{error && (
 				<p role="alert">
 					{t(
@@ -66,13 +82,36 @@ export function LearningCenter() {
 			{busy && <p role="status">{t("Updating…", "جارٍ التحديث…")}</p>}
 			{data && (
 				<>
-					<h2>{t("Learning overview", "نظرة عامة")}</h2>
-					<p>
-						{data.enabled
-							? t("Learning is enabled", "التعلّم مفعّل")
-							: t("Learning is paused or disabled", "التعلّم متوقف")}
-					</p>
-					<dl className="account-fields">
+					<div className="learning-consent">
+						<span className="round-icon">
+							<ShieldCheck size={20} />
+						</span>
+						<div>
+							<strong>
+								{data.enabled
+									? t("Learning is enabled", "التعلّم مفعّل")
+									: t("Learning is paused or disabled", "التعلّم متوقف")}
+							</strong>
+							<p>
+								{t(
+									"Review and approve suggestions before they affect future drafts.",
+									"راجع الاقتراحات ووافق عليها قبل تطبيقها على المسودات القادمة.",
+								)}
+							</p>
+						</div>
+						<a className="control" href="#learning-settings">
+							{t("Learning preferences", "تفضيلات التعلّم")}
+						</a>
+					</div>
+					<nav
+						className="learning-jumps"
+						aria-label={t("Learning Center sections", "أقسام مركز التعلّم")}
+					>
+						<a href="#learning-review">{t("For review", "للمراجعة")}</a>
+						<a href="#learning-history">{t("Correction history", "سجل التصحيحات")}</a>
+						<a href="#learning-versions">{t("Version history", "سجل الإصدارات")}</a>
+					</nav>
+					<dl className="summary-metrics">
 						{(
 							[
 								["approved", t("Approved corrections", "التصحيحات المعتمدة")],
@@ -84,11 +123,11 @@ export function LearningCenter() {
 						).map(([key, label]) => (
 							<div key={key}>
 								<dt>{label}</dt>
-								<dd>{data.counts[key]}</dd>
+								<dd>{data.counts[key].toLocaleString(locale)}</dd>
 							</div>
 						))}
 					</dl>
-					<h2>{t("Suggestions for review", "اقتراحات للمراجعة")}</h2>
+					<h2 id="learning-review">{t("Suggestions for review", "اقتراحات للمراجعة")}</h2>
 					{!data.corrections.some((item) => item.status === "pending") && (
 						<p>{t("No suggestions to review.", "لا توجد اقتراحات للمراجعة.")}</p>
 					)}
@@ -187,7 +226,7 @@ export function LearningCenter() {
 								</article>
 							);
 						})}
-					<h2>{t("Correction history", "سجل التصحيحات")}</h2>
+					<h2 id="learning-history">{t("Correction history", "سجل التصحيحات")}</h2>
 					<div className="button-row">
 						<label>
 							{t("Search corrections", "ابحث في التصحيحات")}{" "}
@@ -226,7 +265,12 @@ export function LearningCenter() {
 						.map((item) => (
 							<details id={`correction-${item.id}`} key={item.id} className="employee-row">
 								<summary>
-									{learningLanguages[item.language]} · {item.status} ·{" "}
+									{learningLanguages[item.language]}
+									{" · "}
+									<span className="status-badge" data-status={item.status}>
+										{statusLabels[item.status]}
+									</span>
+									{" · "}
 									{new Date(item.createdAt).toLocaleDateString(locale)}
 								</summary>
 								<p dir="auto" className="whitespace-pre-wrap">
@@ -246,7 +290,9 @@ export function LearningCenter() {
 								</button>
 							</details>
 						))}
-					<h2>{t("Profile version history", "إصدارات ملف أسلوب الكتابة")}</h2>
+					<h2 id="learning-versions">
+						{t("Profile version history", "إصدارات ملف أسلوب الكتابة")}
+					</h2>
 					{!data.versions.length && (
 						<p>{t("No learned profile versions yet.", "لا توجد إصدارات متعلّمة بعد.")}</p>
 					)}
@@ -286,7 +332,7 @@ export function LearningCenter() {
 							</article>
 						);
 					})}
-					<h2>{t("Learning settings", "إعدادات التعلّم")}</h2>
+					<h2 id="learning-settings">{t("Learning settings", "إعدادات التعلّم")}</h2>
 					<p>
 						{t(
 							"Learning uses only corrections you explicitly submit. Correction history is retained separately from drafts.",

@@ -40,6 +40,8 @@ export default {
 		const protectedResponse = new Response(response.body, { status, headers: response.headers });
 		for (const [name, value] of Object.entries(securityHeaders))
 			protectedResponse.headers.set(name, value);
+		if (pathname !== "/" || status !== 200)
+			protectedResponse.headers.set("x-robots-tag", "noindex, nofollow");
 		protectedResponse.headers.set(
 			"content-security-policy",
 			"frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",

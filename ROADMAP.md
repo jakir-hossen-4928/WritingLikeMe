@@ -32,7 +32,7 @@ Local implementation covers WLM-001, the workspace preview for WLM-012, D1 migra
 | WLM-010 | P0 | Style analysis statistics, bounded model suggestions, provenance and approval; insufficient samples handled. | 007,008,009 |
 | WLM-011 | P0 | Prompt builder, exact/general profile selection, protected spans, one bounded repair, safe statuses; prompt-injection tests. | 007,009,010 |
 | WLM-012 | P0 | Writer UI English/Arabic + RTL, draft/translate/rewrite, editable/copy states, warnings and basic mode. | 011 |
-| WLM-013 | P0 | Optional history with retention, delete/export; no raw input persisted, no private content in browser storage. | 012 |
+| WLM-013 | P0 | Optional history retains the input and generated text for completed drafts, with deletion/export and no private content in browser storage. | 012 |
 | WLM-014 | P0 | Consent-based feedback comparison and rule patch, review/approve/reject; no raw feedback text saved. | 010,012 |
 | WLM-015 | P0 | Admin invite/member management, last-admin guard, aggregate usage and metadata audit. | 005,009 |
 | WLM-016 | P0 | Privacy deletion request, immediate disable, ordered purge and bounded cron cleanup; race and restore reconciliation. | 006,013,014,015 |
@@ -57,3 +57,15 @@ The streaming composer uses the same endpoint for generation and revisions. Broa
 ## Personalized learning
 
 FR-10 implements reviewable opt-in learning from individual corrections. Provider evaluation across longer multilingual rewrites and a periodic retention sweep remain follow-up work.
+
+## Lovable workspace integration
+
+The local integration branch covers the workspace and navigation redesign for WLM-012, saved message navigation for WLM-013 and learning presentation for WLM-014. The preview's disconnected account and data implementations were excluded. Remaining acceptance work includes live Google registration and return sign-in with a test account, provider streaming on an approved environment, and the native mobile keyboard and safe-area checks. WLM-006 sample management and WLM-007 explicit profile selection remain separate backend capabilities.
+
+## Public landing page
+
+The landing page and Google entry flow cover public discovery and onboarding. Hosted external-account signup, provider acceptance and field performance metrics remain staging and release checks.
+
+## Platform operations
+
+The initial administration and cost controls implement WLM-009 and WLM-015 locally. Hosted analytics provisioning, billing reconciliation and broader model catalog acceptance remain release work.

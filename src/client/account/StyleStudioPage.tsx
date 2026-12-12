@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { learningLanguages, rules } from "../../shared/learning.ts";
@@ -10,7 +11,8 @@ export function StyleStudioPage() {
 	const { session } = useAccount();
 	const profile = session?.profile;
 	const ar = locale === "ar";
-	const [versions, setVersions] = useState<LearningVersion[]>();
+	const [versions, setVersions] = useState<LearningVersion[] | null>(null);
+	const [error, setError] = useState(false);
 	useEffect(() => {
 		const controller = new AbortController();
 		void accountRequest<{ versions: LearningVersion[] }>(
@@ -19,14 +21,23 @@ export function StyleStudioPage() {
 			undefined,
 			controller.signal,
 		)
-			.then((result) => setVersions(result.versions))
-			.catch(() => {});
+			.then((result) => {
+				if (!controller.signal.aborted) setVersions(result.versions);
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) setError(true);
+			});
 		return () => controller.abort();
 	}, []);
 
 	return (
 		<section className="panel section-panel account-panel">
-			<h1>{ar ? "استوديو الأسلوب" : "Style Studio"}</h1>
+			<div className="tool-heading account-heading">
+				<span className="tool-symbol">
+					<Sparkles size={24} />
+				</span>
+				<h1>{ar ? "استوديو الأسلوب" : "Style Studio"}</h1>
+			</div>
 			<h2>{ar ? "ملف أسلوب الكتابة" : "Writing profile"}</h2>
 			{profile && (
 				<p>
@@ -49,6 +60,17 @@ export function StyleStudioPage() {
 				{ar ? "عدّل تفضيلات أسلوب الكتابة" : "Edit writing style preferences"}
 			</Link>
 			<h2>{ar ? "التفضيلات المتعلّمة" : "Approved learned preferences"}</h2>
+			{error && (
+				<p role="alert">
+					{ar ? "تعذّر تحميل تفضيلات التعلّم." : "Could not load learned preferences."}
+				</p>
+			)}
+			{!versions && !error && (
+				<p role="status">{ar ? "جارٍ تحميل التفضيلات…" : "Loading learned preferences…"}</p>
+			)}
+			{versions && !versions.some((version) => version.rules.length > 0) && (
+				<p>{ar ? "لا توجد تفضيلات متعلّمة معتمدة بعد." : "No approved learned preferences yet."}</p>
+			)}
 			{versions
 				?.filter((version) => version.rules.length > 0)
 				.map((version) => (

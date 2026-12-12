@@ -17,6 +17,9 @@ export type IdentityEnv = {
 	AI?: Pick<Ai, "run">;
 	FIREBASE_API_KEY?: string;
 	GEMINI_KEY_ENCRYPTION_SECRET?: string;
+	CF_ANALYTICS_ACCOUNT_ID?: string;
+	CF_ANALYTICS_TOKEN?: string;
+	CF_ANALYTICS_SCRIPT?: string;
 };
 export type FirebaseIdentity = {
 	uid: string;
@@ -154,7 +157,7 @@ export async function readSession(
 		await db.batch([
 			db
 				.prepare(`INSERT INTO users (id,issuer,subject,email,created_at,updated_at,last_login_at,firebase_uid,display_name,photo_url,email_verified,auth_provider)
-				VALUES (?,?,?,?,?,?,?,?,?,?,1,'google.com') ON CONFLICT(issuer,subject) DO NOTHING`)
+				SELECT ?,?,?,?,?,?,?,?,?,?,1,'google.com' FROM platform_settings WHERE id=1 AND registration=1 AND maintenance=0 ON CONFLICT(issuer,subject) DO NOTHING`)
 				.bind(
 					crypto.randomUUID(),
 					issuer,

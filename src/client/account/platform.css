@@ -1,0 +1,247 @@
+.admin-host {
+	min-height: 100dvh;
+}
+.admin-app {
+	min-height: 100dvh;
+	display: grid;
+	grid-template-columns: 226px minmax(0, 1fr);
+}
+.admin-sidebar {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	align-self: start;
+	position: sticky;
+	top: 0;
+	height: 100dvh;
+	background: var(--sidebar);
+	padding: 20px 12px;
+	border-inline-end: 1px solid var(--border);
+	overflow: auto;
+}
+.admin-sidebar nav {
+	display: grid;
+	gap: 3px;
+}
+.admin-sidebar nav button,
+.admin-back {
+	display: flex;
+	align-items: center;
+	text-align: start;
+	gap: 10px;
+	padding: 8px 11px;
+	border-radius: var(--radius-control);
+	min-height: 42px;
+	font-size: var(--type-label);
+	white-space: nowrap;
+}
+.admin-sidebar nav button:hover,
+.admin-back:hover {
+	background: var(--secondary);
+}
+.admin-sidebar nav [aria-current="page"] {
+	color: var(--brand-accent);
+	background: var(--brand-wash);
+	font-weight: 600;
+}
+.admin-sidebar svg {
+	flex: none;
+}
+.admin-identity {
+	display: grid;
+	gap: 3px;
+	margin-block-start: auto;
+	padding: 10px;
+	overflow-wrap: anywhere;
+}
+.admin-identity small {
+	color: var(--muted-foreground);
+}
+.admin-content {
+	min-width: 0;
+	width: min(100%, 1360px);
+	margin-inline: auto;
+	padding: clamp(20px, 4vw, 48px);
+}
+.admin-content .account-heading {
+	width: 100%;
+	margin: 0 0 17px;
+	flex-wrap: wrap;
+}
+.admin-theme {
+	margin-inline-start: auto;
+}
+.admin-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 10px;
+	margin-block-end: 20px;
+}
+.admin-filter label,
+.admin-controls label {
+	display: grid;
+	gap: 4px;
+	font-size: var(--type-label);
+}
+.admin-content .admin-sheet,
+.admin-content .panel.section-panel.account-panel.admin-sheet {
+	width: 100%;
+	max-width: none;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-panel);
+	padding: clamp(14px, 2vw, 26px);
+	margin: 0 0 18px;
+	background: var(--surface);
+	display: grid;
+	gap: 14px;
+	overflow-wrap: anywhere;
+}
+.admin-sheet h2 {
+	font-size: var(--type-section);
+	font-weight: 600;
+}
+.admin-sheet h3 {
+	font-size: var(--type-label);
+	font-weight: 600;
+}
+.admin-sheet .summary-metrics {
+	width: 100%;
+}
+.admin-sheet .account-fields {
+	align-items: end;
+}
+.admin-person {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.admin-person img {
+	border-radius: 50%;
+	object-fit: cover;
+}
+.admin-sheet details {
+	font-size: var(--type-caption);
+}
+.admin-sheet summary {
+	cursor: pointer;
+}
+.admin-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+	gap: 1px;
+	border: 1px solid var(--border);
+	background: var(--border);
+	border-radius: var(--radius-control);
+	overflow: hidden;
+	margin: 0;
+}
+.admin-metrics div {
+	padding: 12px 14px;
+	background: var(--secondary);
+	min-width: 0;
+}
+.admin-metrics dt {
+	color: var(--muted-foreground);
+	font-size: var(--type-caption);
+}
+.admin-metrics dd {
+	font-size: var(--type-section);
+	margin: 5px 0 0;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.admin-subsection {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+.admin-chart {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	max-height: 330px;
+	overflow: auto;
+}
+.admin-chart li {
+	display: grid;
+	grid-template-columns: 75px minmax(0, 1fr) minmax(42px, auto);
+	align-items: center;
+	gap: 7px;
+	font-size: var(--type-caption);
+	font-variant-numeric: tabular-nums;
+}
+.admin-chart-track {
+	background: var(--secondary);
+	height: 9px;
+	border-radius: 4px;
+}
+.admin-chart-track i {
+	display: block;
+	height: 100%;
+	border-radius: 4px;
+	background: var(--brand-accent);
+}
+.admin-table-wrap {
+	overflow-x: auto;
+}
+.admin-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--type-caption);
+}
+.admin-table :is(th, td) {
+	padding: 9px;
+	border-block-end: 1px solid var(--border);
+	text-align: start;
+}
+.admin-table thead {
+	background: var(--secondary);
+}
+.admin-controls {
+	display: grid;
+	gap: 12px;
+	justify-items: start;
+}
+.admin-controls .account-check {
+	display: flex;
+}
+.admin-flag-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+	width: 100%;
+	gap: 6px 12px;
+}
+.admin-login-title {
+	width: fit-content;
+	margin: 54px auto 0;
+	font-size: var(--type-title);
+	font-weight: 600;
+	padding-inline: 16px;
+}
+.admin-login-title + .auth-page {
+	margin-block-start: 20px;
+}
+@media (max-width: 850px) {
+	.admin-app {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.admin-sidebar {
+		position: static;
+		height: auto;
+		padding: 10px 16px;
+		border-inline-end: 0;
+		border-block-end: 1px solid var(--border);
+		gap: 8px;
+	}
+	.admin-sidebar nav {
+		display: flex;
+		gap: 5px;
+		overflow-x: auto;
+	}
+	.admin-identity {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+	}
+}
