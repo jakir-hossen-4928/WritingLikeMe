@@ -5,6 +5,8 @@ Version 0.1.0 | Local quality gates run on the TanStack Start Worker. Staging, r
 ## 1. Strategy
 Use fast deterministic unit tests, Worker/D1 integration tests with synthetic data, browser E2E, security tests and separate AI evaluation. Use Vitest and the current supported Workers runtime testing integration, React Testing Library and Playwright; pin compatible versions in Phase 0. No live inference in ordinary unit CI. Real Workers AI benchmark is an explicitly budgeted staging job using synthetic or consented redacted held-out examples. Report actual commands, environment, version, dates, outcomes and artifacts. Do not claim a screenshot proves all functionality.
 
+The browser auth cases in `tests/e2e/account.spec.ts` cover expiry during an outage, one safe read retry, no generation replay, preserved inputs and dialogs, background checks during streaming, and clearing private state on revocation, suspension or account switch. `tests/unit/client/firebase-auth.test.ts` checks shared token renewal. These tests use synthetic identities and provider responses.
+
 ## 2. Requirement traceability / required cases
 
 | Test ID | Requirements | Case and expected result |
@@ -70,3 +72,19 @@ The streaming browser fixture verifies visible text before completion, cancellat
 ## Personalized learning
 
 FR-10 integration cases exercise owner isolation, consent, persistence, idempotency, analysis, concurrent approval, version restore and per-language prompt construction. Use synthetic text for provider checks and browser fixtures.
+
+## Workspace interface checks
+
+Run npm run check, npm run test:unit, npm run test:integration, npm run test:e2e and npm run build. To exercise the local Worker without enabling remote AI, set CI=true for npm run dev and point PLAYWRIGHT_BASE_URL to that local server.
+
+The Playwright workspace checks cover 320, 375, 390, 430, 768, 1024, 1440 and 1920 px. They exercise drawer focus return, sidebar collapse, English/Arabic direction, clipboard, disabled history and system appearance. The browser stream fixture controls incremental previews and finalization, and checks cancellation plus stable editor geometry. Existing Worker integration tests cover synthetic identity verification, D1 migrations and draft/learning boundaries. See the [integration report](docs/UI_INTEGRATION_REPORT.md) for run results and remaining live checks.
+
+## Public landing and entry flow
+
+Run landing.spec.ts and the account suite against the local Worker. The tests cover public SSR metadata, authenticated and unauthenticated entry, onboarding, logout, direct private-route and API access, the static comparisons, the showcase switcher, FAQ, keyboard drawer, Arabic RTL, appearance and the nine supported viewport widths.
+
+Fixture-based account tests exercise the application flow. The live Firebase popup and full sign-in are separate checks. Measure the guest landing page without supplying any writing context or private credentials.
+
+## Platform admin and cost verification
+
+Run tests/integration/ai-usage.test.ts and accounts.test.ts for atomic budget, settlement, permissions and audit behavior. The Playwright platform suite uses synthetic accounts and provider metrics to exercise desktop and mobile views.

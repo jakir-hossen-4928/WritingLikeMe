@@ -1,6 +1,7 @@
-﻿import { useState } from "react";
+import { PenLine } from "lucide-react";
+import { GoogleSignInButton } from "../ui/GoogleSignInButton.tsx";
+import { useState } from "react";
 import { usePreferences } from "../App.tsx";
-import { reauthenticateGoogle, signInGoogle } from "./firebase-auth.ts";
 import { accountRequest, useAccount } from "./session.ts";
 import type { AccountState } from "./session.ts";
 
@@ -86,7 +87,7 @@ export function AccountStatus({ state }: { state: AccountState }) {
 		setBusy(true);
 		setError("");
 		try {
-			await signInGoogle();
+			await (await import("./firebase-auth.ts")).signInGoogle();
 		} catch (error) {
 			const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
 			setError(
@@ -101,7 +102,7 @@ export function AccountStatus({ state }: { state: AccountState }) {
 		setBusy(true);
 		setError("");
 		try {
-			await reauthenticateGoogle();
+			await (await import("./firebase-auth.ts")).reauthenticateGoogle();
 			await accountRequest("/api/v1/me", "DELETE");
 			await logout();
 		} catch {
@@ -111,25 +112,31 @@ export function AccountStatus({ state }: { state: AccountState }) {
 		}
 	}
 	return (
-		<section className="panel section-panel account-panel" aria-busy={state === "loading" || busy}>
+		<section className="auth-page" aria-busy={state === "loading" || busy}>
+			<span className="brand-mark">
+				<PenLine size={19} aria-hidden="true" />
+			</span>
 			<h1>{copy[i]}</h1>
 			{copy[i + 2] && <p>{copy[i + 2]}</p>}
 			{session ? (
-				<a href={session.profile ? "/" : "/onboarding"} className="control primary">
+				<a href={session.profile ? "/workspace" : "/onboarding"} className="control primary">
 					{i ? "تابع إلى مساحة العمل" : "Continue to workspace"}
 				</a>
 			) : (
 				(state === "sign-in" || state === "session-expired" || state === "auth-unavailable") && (
-					<button type="button" className="control" disabled={busy} onClick={() => void start()}>
-						<img src="/google-g.svg" width={18} height={18} alt="" />
-						{busy
-							? i
-								? "جارٍ تسجيل الدخول…"
-								: "Signing in…"
-							: i
-								? "تابع باستخدام Google"
-								: "Continue with Google"}
-					</button>
+					<GoogleSignInButton
+						label={
+							busy
+								? i
+									? "جارٍ تسجيل الدخول…"
+									: "Signing in…"
+								: i
+									? "تابع باستخدام Google"
+									: "Continue with Google"
+						}
+						disabled={busy}
+						onClick={() => void start()}
+					/>
 				)
 			)}
 			{state === "deletion-pending" && (
@@ -152,7 +159,7 @@ export function AccountStatus({ state }: { state: AccountState }) {
 					{error}
 				</p>
 			)}
-			<div className="button-row">
+			<div className="auth-links">
 				<a className="text-button" href="/privacy">
 					{i ? "سياسة الخصوصية" : "Privacy Policy"}
 				</a>
@@ -168,7 +175,7 @@ export function LegalPage({ section }: { section: "privacy" | "terms" }) {
 	const { locale } = usePreferences();
 	const ar = locale === "ar";
 	return (
-		<section className="panel section-panel account-panel">
+		<section className="legal-page">
 			<h1>
 				{section === "privacy"
 					? ar
@@ -187,8 +194,8 @@ export function LegalPage({ section }: { section: "privacy" | "terms" }) {
 					</p>
 					<p>
 						{ar
-							? "يستلم مزوّد الذكاء الاصطناعي الذي تختاره سياق المسودة وتفضيلات أسلوبك والعينات المعتمدة ذات الصلة. يمكنك حفظ مفتاح Gemini مشفراً أو حذفه من ملفك الشخصي. عند تفعيل السجل، تُحفظ المسودات المكتملة تلقائيًا لمدة ٣٠ يومًا."
-							: "Your selected AI provider receives the draft context, style preferences, and relevant approved samples. You can store your Gemini API key encrypted or remove it in My profile. When history is enabled, completed drafts are saved automatically for 30 days."}
+							? "يستلم مزوّد الذكاء الاصطناعي الذي تختاره سياق المسودة وتفضيلات أسلوبك والعينات المعتمدة ذات الصلة. يمكنك حفظ مفتاح Gemini مشفراً أو حذفه من ملفك الشخصي. عند تفعيل السجل، تُحفظ مدخلاتك والرسالة المولّدة لمدة ٣٠ يومًا بعد اكتمال المسودة."
+							: "Your selected AI provider receives the draft context, style preferences, and relevant approved samples. You can store your Gemini API key encrypted or remove it in My profile. When history is enabled, your input and generated message are saved for 30 days after a draft completes."}
 					</p>
 				</>
 			) : (

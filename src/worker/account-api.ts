@@ -1,3 +1,9 @@
+import { platformSettings } from "../shared/platform.ts";
+import { personalQuota, readPlatformSettings } from "./ai-usage.ts";
+import { dayMs, utcDay } from "./ai-pricing.ts";
+import { platformMetrics } from "./platform-metrics.ts";
+import { cloudflareWorkerMetrics } from "./cloudflare-metrics.ts";
+import { hasRecentAuthentication, requirePlatformRole } from "./platform-authorization.ts";
 import {
 	inviteSchema,
 	geminiKeySchema,
@@ -28,6 +34,7 @@ import {
 	exportPersonalData,
 	platformDashboard,
 	updatePlatformUser,
+	updatePlatformSettings,
 } from "./platform.ts";
 import { generateDraft } from "./generation.ts";
 import { learningApi } from "./learning.ts";
@@ -50,6 +57,8 @@ export async function accountApi(
 	const deleteHistory = path === "/api/v1/me/history" && method === "DELETE";
 	const generate = path === "/api/v1/generate" && method === "POST";
 	const platform = path === "/api/v1/platform/admin" && method === "GET";
+	const platformConfig = path === "/api/v1/platform/admin/settings" && method === "PATCH";
+	const quota = path === "/api/v1/me/usage" && method === "GET";
 	const platformTarget =
 		method === "PATCH"
 			? /^\/api\/v1\/platform\/admin\/users\/([\w-]{1,100})$/.exec(path)?.[1]
@@ -69,7 +78,9 @@ export async function accountApi(
 		!deleteHistory &&
 		!generate &&
 		!platform &&
+		!quota &&
 		!platformTarget &&
+		!platformConfig &&
 		!profile &&
 		!geminiKey &&
 		!admin
@@ -139,7 +150,20 @@ export async function accountApi(
 	if (learning && !session.profile) return forbidden();
 	if (learning && method === "GET")
 		return learningApi(env, session, id, undefined, url.searchParams.get("view") === "profiles");
+	if (quota) return success(await personalQuota(env.DB, actorId), id);
 	if (me) {
+		if (requirePlatformRole(session))
+			await env.DB.prepare(
+				`INSERT OR IGNORE INTO platform_audit(id,actor_id,target_id,action,created_at,request_id) VALUES(?,?,?,'admin.sign_in',?,?)`,
+			)
+				.bind(
+					"signin:" + actorId + ":" + identity.authTime,
+					actorId,
+					actorId,
+					identity.authTime,
+					id,
+				)
+				.run();
 		const geminiKeyStorageEnabled = Boolean(env.GEMINI_KEY_ENCRYPTION_SECRET);
 		return success(
 			{
@@ -165,7 +189,7 @@ export async function accountApi(
 		if (!Number.isInteger(limit) || limit < 1 || limit > 50 || (before !== null && !cursor))
 			return invalid();
 		const saved =
-			await env.DB.prepare(`SELECT operation_id AS id,text,created_at AS createdAt FROM saved_outputs
+			await env.DB.prepare(`SELECT operation_id AS id,text,input_text AS input,created_at AS createdAt FROM saved_outputs
 			WHERE org_id=? AND user_id=? AND expires_at>?
 			AND (created_at,operation_id)<(?,?)
 			ORDER BY created_at DESC,operation_id DESC LIMIT ?`)
@@ -180,16 +204,57 @@ export async function accountApi(
 				.all<DraftHistoryItem>();
 		return success(saved.results, id);
 	}
-	if ((platform || platformTarget) && session.actor.role === "user") return forbidden();
+	if (
+		(platform || platformTarget || platformConfig) &&
+		!requirePlatformRole(session, platformConfig)
+	)
+		return forbidden();
+	if ((platformTarget || platformConfig) && !hasRecentAuthentication(identity))
+		return failure(
+			"REAUTH_REQUIRED",
+			"Sign in again before making an administrative change.",
+			id,
+			403,
+		);
 	if (platform) {
 		const search = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
 		const offset = Number(url.searchParams.get("offset") ?? 0);
-		if (search.length > 100 || !Number.isInteger(offset) || offset < 0 || offset > 25_000)
+		const status = url.searchParams.get("status") ?? "",
+			role = url.searchParams.get("role") ?? "";
+		const sort = url.searchParams.get("sort") ?? "recent";
+		const now = Date.now();
+		const start = Number(url.searchParams.get("start") ?? utcDay(now) - 29 * dayMs);
+		const end = Number(url.searchParams.get("end") ?? utcDay(now) + dayMs);
+		if (
+			search.length > 100 ||
+			!Number.isInteger(offset) ||
+			offset < 0 ||
+			offset > 25000 ||
+			!["", "active", "disabled"].includes(status) ||
+			!["", "user", "admin", "super_admin"].includes(role) ||
+			!["recent", "name", "activity"].includes(sort) ||
+			!Number.isSafeInteger(start) ||
+			!Number.isSafeInteger(end) ||
+			start < 0 ||
+			end <= start ||
+			end - start > 91 * dayMs ||
+			end > utcDay(now) + dayMs
+		)
 			return invalid();
+		const [dashboard, metrics, settings, cloudflare] = await Promise.all([
+			platformDashboard(env.DB, actorId, search, offset, status, role, sort),
+			platformMetrics(env.DB, actorId, start, end, now),
+			requirePlatformRole(session, true) ? readPlatformSettings(env.DB) : null,
+			url.searchParams.get("cloudflare") === "1" ? cloudflareWorkerMetrics(env, now) : null,
+		]);
 		return success(
 			{
-				...(await platformDashboard(env.DB, actorId, search, offset)),
-				aiConfigured: Boolean(env.AI || env.GEMINI_KEY_ENCRYPTION_SECRET),
+				...dashboard,
+				metrics,
+				settings,
+				cloudflare,
+				aiConfigured: Boolean(env.AI),
+				geminiConfigured: Boolean(env.GEMINI_KEY_ENCRYPTION_SECRET),
 			},
 			id,
 		);
@@ -228,6 +293,7 @@ export async function accountApi(
 		!learning &&
 		!deleteHistory &&
 		!platformTarget &&
+		!platformConfig &&
 		!invite &&
 		!revoke &&
 		!memberUpdate &&
@@ -250,7 +316,20 @@ export async function accountApi(
 	if (!(await allowAccountWrite(env.DB, identity)))
 		return failure("QUOTA_EXCEEDED", "Too many changes. Try again in a minute.", id, 429);
 
-	if (learning) return learningApi(env, session, id, body.value ?? null);
+	if (learning) {
+		const flags = await readPlatformSettings(env.DB);
+		const action = z.object({ action: z.string() }).safeParse(body.value).data?.action;
+		if ((!flags.learning || flags.maintenance) && action !== "delete" && action !== "reset")
+			return failure("LEARNING_DISABLED", "Personalized learning is paused.", id, 503);
+		return learningApi(env, session, id, body.value ?? null);
+	}
+	if (platformConfig) {
+		const parsed = platformSettings.safeParse(body.value);
+		if (!parsed.success) return invalid();
+		return (await updatePlatformSettings(env.DB, actorId, parsed.data, id))
+			? success({ updated: true }, id)
+			: conflict();
+	}
 	if (deleteHistory) {
 		const parsed = z
 			.union([z.strictObject({ id: z.uuid() }), z.strictObject({ all: z.literal(true) })])
@@ -310,15 +389,21 @@ export async function accountApi(
 			.strictObject({
 				status: z.enum(["active", "disabled"]),
 				limit: z.number().int().min(0).max(1000),
+				role: z.enum(["user", "admin", "super_admin"]).optional(),
+				expectedUpdatedAt: z.number().int().nonnegative().optional(),
 			})
 			.safeParse(body.value);
-		if (!parsed.success) return invalid();
+		if (!parsed.success || (parsed.data.role && !requirePlatformRole(session, true)))
+			return invalid();
 		return (await updatePlatformUser(
 			env.DB,
 			actorId,
 			platformTarget,
 			parsed.data.status,
 			parsed.data.limit,
+			id,
+			parsed.data.role,
+			parsed.data.expectedUpdatedAt,
 		))
 			? success({ updated: true }, id)
 			: forbidden();

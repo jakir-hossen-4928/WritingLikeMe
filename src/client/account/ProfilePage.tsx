@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
@@ -196,12 +197,17 @@ function ProfileForm({ session }: { session: Session }) {
 					)}
 				</p>
 			)}
-			<h1>
-				{t(
-					session.profile ? "My profile" : "Set up your profile",
-					session.profile ? "ملفي الشخصي" : "إعداد ملفك الشخصي",
-				)}
-			</h1>
+			<div className="tool-heading account-heading">
+				<span className="tool-symbol">
+					<UserRound size={24} />
+				</span>{" "}
+				<h1>
+					{t(
+						session.profile ? "My profile" : "Set up your profile",
+						session.profile ? "ملفي الشخصي" : "إعداد ملفك الشخصي",
+					)}
+				</h1>
+			</div>
 			{session.actor && <p dir="auto">{session.actor.email}</p>}
 			<div className="account-fields">
 				<label>
@@ -266,8 +272,8 @@ function ProfileForm({ session }: { session: Session }) {
 				<legend>{t("Privacy preferences", "تفضيلات الخصوصية")}</legend>
 				<p>
 					{t(
-						"Message history automatically saves completed drafts for 30 days. You can turn it off here.",
-						"يحفظ سجل الرسائل المسودات المكتملة تلقائيًا لمدة ٣٠ يومًا. يمكنك إيقافه هنا.",
+						"Message history automatically saves your input and generated message for 30 days after a draft completes. You can turn it off here.",
+						"يحفظ سجل الرسائل مدخلاتك والرسالة المولّدة تلقائيًا لمدة ٣٠ يومًا بعد اكتمال المسودة. يمكنك إيقافه هنا.",
 					)}
 				</p>
 				<label className="account-check">
@@ -329,7 +335,7 @@ function ProfileForm({ session }: { session: Session }) {
 					{message === "saving" ? t("Saving…", "جارٍ الحفظ…") : t("Save profile", "احفظ الملف")}
 				</button>
 				{session.profile && (
-					<Link to="/" className="control">
+					<Link to="/workspace" className="control">
 						{t("Open workspace", "افتح مساحة الكتابة")}
 					</Link>
 				)}

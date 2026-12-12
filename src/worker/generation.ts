@@ -9,7 +9,9 @@ import { readGeminiKey } from "./gemini-keys.ts";
 import { learningLanguage } from "../shared/learning.ts";
 import { learnedPreferences } from "./learning.ts";
 
-export const writingModel = "@cf/google/gemma-4-26b-a4b-it";
+import { pricing } from "./ai-pricing.ts";
+import { providerUsage, readPlatformSettings, reserveInvocation } from "./ai-usage.ts";
+export const writingModel = pricing.model;
 const geminiModel = "gemini-3.5-flash-lite";
 type GeminiResponse = {
 	candidates?: {
@@ -27,9 +29,14 @@ function geminiText(candidate: NonNullable<GeminiResponse["candidates"]>[number]
 const maxDraftLength = 2000;
 type TokenUsage = { input?: number; output?: number };
 const tokenCount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const draftInput = z
+	.string()
+	.max(4000)
+	.refine((value) => value.trim().length > 0);
 const draftSchema = z.strictObject({
 	requestId: z.uuid(),
-	context: z.string().trim().min(1).max(4000),
+	context: draftInput,
+	historyInput: draftInput.optional(),
 	language: learningLanguage,
 	dialect: z.enum(["msa", "sa"]),
 	channel: z.enum(["whatsapp", "email"]),
@@ -54,7 +61,22 @@ export async function generateDraft(
 			400,
 		);
 	const data = parsed.data;
+	const context = data.context.trim();
 	const useGemini = data.provider === "gemini";
+	const settings = await readPlatformSettings(env.DB);
+	if (
+		settings.maintenance ||
+		!settings.generation ||
+		!(useGemini ? settings.gemini : settings.workers_ai)
+	)
+		return failure("AI_DISABLED", "This AI provider is paused.", requestId, 503);
+	if (context.length > settings.max_input)
+		return failure(
+			"VALIDATION_ERROR",
+			"The message exceeds the current input limit.",
+			requestId,
+			400,
+		);
 	const geminiKey = useGemini
 		? await readGeminiKey(env, session.actor.id).catch(() => undefined)
 		: undefined;
@@ -132,18 +154,19 @@ export async function generateDraft(
 		);
 
 	const finalize = async (output: string, usage?: TokenUsage) => {
-		const identifiers = data.context.match(/\b[A-Z]{2,}-\d+\b/g) ?? [];
+		const identifiers = context.match(/\b[A-Z]{2,}-\d+\b/g) ?? [];
 		if (identifiers.some((identifier) => !output.includes(identifier)))
 			throw new Error("Draft changed a protected reference");
 		const writes = [settle("succeeded", usage)];
 		if (data.save)
 			writes.push(
-				env.DB.prepare(`INSERT INTO saved_outputs(org_id,user_id,operation_id,text,source,created_at,expires_at)
-			SELECT ?,?,?,?,'generated',?,? WHERE changes()>0 AND EXISTS(SELECT 1 FROM user_preferences WHERE user_id=? AND history_enabled=1)`).bind(
+				env.DB.prepare(`INSERT INTO saved_outputs(org_id,user_id,operation_id,text,input_text,source,created_at,expires_at)
+			SELECT ?,?,?,?,?,'generated',?,? WHERE changes()>0 AND EXISTS(SELECT 1 FROM user_preferences WHERE user_id=? AND history_enabled=1) AND EXISTS(SELECT 1 FROM platform_settings WHERE id=1 AND history=1)`).bind(
 					orgId,
 					userId,
 					data.requestId,
 					output,
+					data.historyInput ?? data.context,
 					now,
 					now + 30 * 86_400_000,
 					userId,
@@ -153,8 +176,12 @@ export async function generateDraft(
 		return settled.meta.changes ? Boolean(saved?.meta.changes) : null;
 	};
 
+	let invocation: Awaited<ReturnType<typeof reserveInvocation>> = null;
+	let measured: TokenUsage = {};
 	try {
-		const learned = await learnedPreferences(env.DB, orgId, userId, data.language);
+		const learned = settings.learning
+			? await learnedPreferences(env.DB, orgId, userId, data.language)
+			: [];
 		const samples =
 			await env.DB.prepare(`SELECT text FROM writing_samples WHERE org_id=? AND user_id=? AND language=?
 			AND status='active' AND ${activeMembership} ORDER BY approved_at DESC LIMIT 3`)
@@ -173,13 +200,29 @@ export async function generateDraft(
 					dialect: data.dialect,
 					channel: data.channel,
 					variant: data.variant,
-					context: data.context,
+					context,
 					style: session.profile.styleNotes,
 					approvedLanguagePreferences: learned,
 					samples: samples.results.map(({ text }) => text?.slice(0, 1000)),
 				}),
 			},
 		];
+		const outputLimit = settings.max_output;
+		invocation = await reserveInvocation(env.DB, {
+			requestId,
+			userId,
+			provider: data.provider,
+			model,
+			feature: data.variant,
+			inputBytes: new TextEncoder().encode(JSON.stringify(messages)).byteLength,
+			outputLimit,
+		});
+		if (!invocation) {
+			await settle("failed").run();
+			return failure("QUOTA_EXCEEDED", "An AI usage limit has been reached.", requestId, 429);
+		}
+		const tracked = invocation;
+		const started = Date.now();
 		let response: unknown;
 		if (geminiKey) {
 			const result = await fetch(
@@ -192,11 +235,12 @@ export async function generateDraft(
 					body: JSON.stringify({
 						systemInstruction: { parts: [{ text: messages[0].content }] },
 						contents: [{ role: "user", parts: [{ text: messages[1].content }] }],
-						generationConfig: { maxOutputTokens: 1024 },
+						generationConfig: { maxOutputTokens: outputLimit },
 					}),
 				},
 			);
 			if (!result.ok) {
+				await tracked.settle("failed");
 				await settle("failed").run();
 				if ([400, 401, 403].includes(result.status))
 					return failure(
@@ -221,7 +265,9 @@ export async function generateDraft(
 			}
 			if (stream) response = result.body;
 			else {
-				const candidate = ((await result.json()) as GeminiResponse).candidates?.[0];
+				const payload = (await result.json()) as GeminiResponse;
+				measured = providerUsage(payload);
+				const candidate = payload.candidates?.[0];
 				if (candidate?.finishReason !== "STOP")
 					throw new Error("Gemini did not complete the draft");
 				response = { response: geminiText(candidate) };
@@ -229,7 +275,7 @@ export async function generateDraft(
 		} else {
 			const options = {
 				messages,
-				max_tokens: 600,
+				max_tokens: outputLimit,
 				chat_template_kwargs: { enable_thinking: false },
 			};
 			response = stream
@@ -238,8 +284,23 @@ export async function generateDraft(
 		}
 		if (stream) {
 			if (!(response instanceof ReadableStream)) throw new Error("Draft stream unavailable");
-			return draftStream(response, finalize, () => settle("failed").run());
+			return draftStream(
+				response,
+				async (output, usage, firstToken) => {
+					const saved = await finalize(output, usage);
+					await tracked.settle(saved === null ? "failed" : "succeeded", usage, firstToken);
+					return saved;
+				},
+				async (cancelled, usage, firstToken) => {
+					await Promise.allSettled([
+						tracked.settle(cancelled ? "cancelled" : "failed", usage, firstToken),
+						settle("failed", usage).run(),
+					]);
+				},
+				started,
+			);
 		}
+		if (!useGemini) measured = providerUsage(response);
 		const result = z
 			.object({
 				response: z.string().optional(),
@@ -251,12 +312,16 @@ export async function generateDraft(
 				? (result.data.choices?.[0]?.message.content ?? result.data.response ?? "")
 				: "",
 		);
-		const saved = await finalize(output);
+		const saved = await finalize(output, measured);
+		await tracked.settle(saved === null ? "failed" : "succeeded", measured);
 		return saved === null
 			? failure("FORBIDDEN", "The workspace is unavailable.", requestId, 403)
 			: success({ message: output, saved }, requestId);
 	} catch {
-		await settle("failed").run();
+		await Promise.allSettled([
+			invocation?.settle("failed", measured),
+			settle("failed", measured).run(),
+		]);
 		return failure(
 			useGemini ? "GEMINI_UNAVAILABLE" : "AI_UNAVAILABLE",
 			"Draft generation failed.",
@@ -275,8 +340,9 @@ function finalDraft(raw: string) {
 
 function draftStream(
 	upstream: ReadableStream<Uint8Array>,
-	finalize: (output: string, usage?: TokenUsage) => Promise<boolean | null>,
-	fail: () => Promise<unknown>,
+	finalize: (output: string, usage?: TokenUsage, firstToken?: number) => Promise<boolean | null>,
+	fail: (cancelled: boolean, usage?: TokenUsage, firstToken?: number) => Promise<unknown>,
+	started: number,
 ) {
 	const reader = upstream.getReader();
 	const lines = streamLines(reader);
@@ -287,6 +353,7 @@ function draftStream(
 	let cancelled = false;
 	let usage: TokenUsage | undefined;
 	let finalizing = false;
+	let firstToken: number | undefined;
 	const body = new ReadableStream<Uint8Array>({
 		async pull(controller) {
 			const send = (event: DraftStreamEvent) =>
@@ -304,7 +371,7 @@ function draftStream(
 							return;
 						}
 						const message = finalDraft(raw);
-						const saved = await finalize(message, usage);
+						const saved = await finalize(message, usage, firstToken);
 						if (cancelled) return;
 						send(saved === null ? { error: "FORBIDDEN" } : { message, saved });
 						controller.close();
@@ -320,11 +387,9 @@ function draftStream(
 						usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
 					};
 					const choice = chunk.choices?.[0];
-					const input = chunk.usage?.prompt_tokens ?? chunk.usageMetadata?.promptTokenCount;
-					const output =
-						chunk.usage?.completion_tokens ?? chunk.usageMetadata?.candidatesTokenCount;
-					if (input !== undefined || output !== undefined)
-						usage = { input: input ?? usage?.input, output: output ?? usage?.output };
+					const currentUsage = providerUsage(chunk);
+					if (currentUsage.input !== undefined || currentUsage.output !== undefined)
+						usage = { ...usage, ...currentUsage };
 					const candidate = chunk.candidates?.[0];
 					const finishReason = candidate?.finishReason?.toLowerCase() ?? choice?.finish_reason;
 					if (chunk.error || (finishReason && finishReason !== "stop"))
@@ -335,6 +400,7 @@ function draftStream(
 						choice?.delta?.content ??
 						(finished && raw ? undefined : chunk.response);
 					if (typeof delta !== "string") continue;
+					if (delta) firstToken ??= Date.now() - started;
 					raw += delta;
 					if (raw.length > 12_000) throw new Error("Draft stream is too large");
 					const visible = raw
@@ -349,7 +415,7 @@ function draftStream(
 					}
 				}
 			} catch {
-				await fail().catch(() => {});
+				await fail(cancelled, usage, firstToken).catch(() => {});
 				if (!cancelled) {
 					send({ error: "AI_UNAVAILABLE" });
 					controller.close();
@@ -359,7 +425,7 @@ function draftStream(
 		},
 		async cancel() {
 			cancelled = true;
-			await Promise.allSettled([reader.cancel(), fail()]);
+			await Promise.allSettled([reader.cancel(), fail(true, usage, firstToken)]);
 		},
 	});
 	return new Response(body, {

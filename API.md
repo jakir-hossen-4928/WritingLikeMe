@@ -20,7 +20,7 @@ Private endpoints use a Firebase Google ID token in Authorization: Bearer. Mutat
 | `GET /api/v1/me` | Provisions the personal workspace and returns the actor, optional team memberships, profile, and expiry. |
 | `GET /api/v1/me/export` | Exports the signed-in user's own data after recent Google reauthentication. |
 | `DELETE /api/v1/me` | Removes personal data and deletes the Firebase account after Google reauthentication. |
-| `GET /api/v1/me/history` | Lists up to 50 unexpired saved drafts in the personal workspace. Use `limit` and `before` (the last item's `createdAt:id`) for older entries. |
+| `GET /api/v1/me/history` | Lists up to 50 unexpired saved drafts in the personal workspace. Each item has id, text, input and createdAt. Older drafts have null input. Use `limit` and `before` (the last item's `createdAt:id`) for older entries. |
 | `DELETE /api/v1/me/history` | Deletes one saved draft with `{ "id": "<draft UUID>" }` or clears all saved drafts with `{ "all": true }`. Returns the number deleted. |
 | `POST /api/v1/generate` | Generates a draft after onboarding and quota reservation. Body fields are `requestId`, `context`, `language`, `dialect`, `channel`, `variant`, optional `save` and optional `provider` (`workers-ai` or `gemini`). Workers AI is the default. Completed drafts save automatically when history is enabled. An explicit `save: false` skips saving. |
 | `GET /api/v1/platform/admin` | Admin and Super Admin only. Shows users, usage, configured AI status and audit metadata. |
@@ -140,7 +140,7 @@ Allowed tasks `draft`, `translate`, `rewrite`; style mode `personal` or `basic`;
 }
 ```
 
-`status=needs_review` includes warning codes and editable draft; `blocked` has `message:null` and no save/copy. UI must not label it complete. 202 only means reserved/in progress; do not promise background completion after request cancellation. No raw input is persisted; if browser loses a no-history output it cannot be retrieved. `PUT /history/{generationId}` takes `{ "text":"...", "source":"user_edited" }` (or `generated` if eligible), is an explicit save and returns expiry. User-supplied saved text is untrusted and not automatically a learning sample.
+`status=needs_review` includes warning codes and editable draft; `blocked` has `message:null` and no save/copy. UI must not label it complete. 202 only means reserved/in progress; do not promise background completion after request cancellation. With personal history enabled, a completed draft retains its input and output together for 30 days. If history is off or the request sets save to false, neither is saved. The optional historyInput field preserves the typed source when the client adds instructions to the generation context. `PUT /history/{generationId}` takes `{ "text":"...", "source":"user_edited" }` (or `generated` if eligible), is an explicit save and returns expiry. User-supplied saved text is untrusted and not automatically a learning sample.
 
 ### Feedback
 
@@ -184,3 +184,7 @@ The draft stream also sends a finalizing record before the terminal message. Dra
 ## Personalized learning
 
 Authenticated GET `/api/v1/me/learning` returns settings, counts, corrections and versions. Use `?view=profiles` for current language versions alone. POST with `action` supports `settings`, `analyze`, `edit`, `accept`, `reject`, `delete`, `restore` and `reset`. Analysis requires explicit consent and a caller-generated UUID. Acceptance and restore require the current revision.
+
+## Platform usage endpoints
+
+GET /api/v1/platform/admin supports UTC start/end, q, status, role, sort and offset. PATCH /api/v1/platform/admin/settings requires an active Super Admin, fresh auth and a matching settings revision. PATCH /api/v1/platform/admin/users/:id supports optionally changing role as Super Admin and an expected updated timestamp. GET /api/v1/me/usage returns personal generation counts and UTC reset.

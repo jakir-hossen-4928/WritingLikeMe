@@ -48,7 +48,12 @@ export const organizationSchema = z.strictObject({ name: z.string().trim().min(1
 export type Role = z.infer<typeof roleSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
-export type DraftHistoryItem = { id: string; text: string; createdAt: number };
+export type DraftHistoryItem = {
+	id: string;
+	text: string;
+	input: string | null;
+	createdAt: number;
+};
 export type Membership = {
 	orgId: string;
 	organizationName: string;

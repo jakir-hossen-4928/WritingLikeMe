@@ -33,16 +33,46 @@ export const publicSession: Session = {
 };
 
 export async function firebaseFixture(page: Page, signedIn: boolean) {
+	await page.route("**/api/v1/me/learning?view=profiles", (route) =>
+		route.fulfill({ json: { data: { versions: [] } } }),
+	);
+	await page.route("**/api/v1/me/usage", (route) =>
+		route.fulfill({
+			json: {
+				data: {
+					dailyLimit: 15,
+					requests: 0,
+					completed: 0,
+					remaining: 15,
+					resetAt: Date.now() + 3600000,
+				},
+			},
+		}),
+	);
 	await page.route(/\/src\/client\/account\/firebase-auth\.ts(?:\?.*)?$/, (route) =>
 		route.fulfill({
 			contentType: "application/javascript",
 			body: `
 		let callback;
+		let uid = "browser-test-user";
+		let token = "browser-test-token";
 		const signedIn = () => sessionStorage.getItem("wlm-fixture") === "yes";
 		if (sessionStorage.getItem("wlm-fixture") === null) sessionStorage.setItem("wlm-fixture", "${signedIn ? "yes" : "no"}");
-		export const watchGoogleSession = (watch) => { callback=watch; queueMicrotask(()=>watch(signedIn()?"browser-test-user":null)); return ()=>{callback=undefined;}; };
-		export const getGoogleToken = () => Promise.resolve(signedIn()?"browser-test-token":undefined);
-		export const signInGoogle = async () => {sessionStorage.setItem("wlm-fixture","yes");callback?.("browser-test-user");};
+		window.addEventListener("wlm-test-auth-change", ({detail}) => {
+			if (detail?.uid) uid = detail.uid;
+			token = detail?.token ?? "browser-test-token-renewed";
+			callback?.(uid);
+		});
+		export const watchGoogleSession = (watch) => { callback=watch; queueMicrotask(()=>watch(signedIn()?uid:null)); return ()=>{callback=undefined;}; };
+		export const getGoogleToken = async (rejected) => {
+			if (!signedIn()) return undefined;
+			if (rejected === token) {
+				token = "browser-test-token-renewed";
+				callback?.(uid);
+			}
+			return token;
+		};
+		export const signInGoogle = async () => {sessionStorage.setItem("wlm-fixture","yes");callback?.(uid);};
 		export const signOutGoogle = async () => {sessionStorage.setItem("wlm-fixture","no");callback?.(null);};
 		export const reauthenticateGoogle = () => Promise.resolve();
 		`,

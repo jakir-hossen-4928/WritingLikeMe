@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Enabled the Cloudflare production URL for WritingLikeMe and added it to the Firebase Authentication authorized domains.
+
+- Added a screenshot-led GitHub README, contribution instructions, and the MIT license. Contributors can use their own Firebase project and an isolated local D1 database.
+
+- Keep the sidebar’s Settings and account controls within the sidebar when an account name or email is long.
+
+- Replaced the landing header’s theme dropdown with a sun and moon button.
+
+- Keep the workspace, forms and streaming drafts mounted through Firebase token renewal and temporary session-check failures. End confirmed invalid sessions on the landing page.
+
+- Added platform administration, role and feature controls, provider usage tracking, estimated AI costs and budget enforcement.
+
+- Added the bilingual public landing page, multilingual product demo, application showcase and public search metadata.
+- Moved the writer to /workspace and added /login with automatic onboarding and return-to-workspace routing.
+
+- Save and search input alongside generated text in opt-in message history. Older drafts remain readable.
+
+- Refined the workspace, forms, account pages and overlays with shared typography, controls, theme colors and responsive spacing.
+- Added keyboard-friendly composer and settings selects, localized administration labels, first-paint appearance and a focused confirmation for history deletion.
+
+- Updated the sidebar, mobile drawer, writer, response actions, Google sign-in styling and account screens.
+- Added saved draft search and reopening, date grouping and System appearance.
+
+
 All notable changes to the project will be recorded here. Use a versioned release history and human-readable notes. Distinguish changes to specifications from shipped functionality.
 
 ## [Unreleased]

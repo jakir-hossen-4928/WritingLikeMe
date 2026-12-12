@@ -33,7 +33,7 @@ erDiagram
 | `profile_versions` | Immutable validated style rules, provenance source, base revision, schema version, state, timestamps. |
 | `profile_source_samples` | Composite foreign keys from revisions to their own source samples. No cross-owner references. |
 | `operations` | Owner-scoped idempotency, status and minimal AI metadata for generation, analysis and feedback; no raw input. |
-| `saved_outputs` | Generated text, generation reference and expiry. A completed draft is saved automatically when message history is enabled. |
+| `saved_outputs` | Generated text, nullable input text, generation reference and expiry. Both texts are saved together for 30 days when message history is enabled. Older rows retain the generated text and a null input. |
 | `feedback_proposals` | Proposed validated rule patch only, base profile/revision, status and expiry; no raw before/after text. |
 | `quota_windows` | Atomic counters for user/org/global time buckets, operation family and expiry. |
 | `audit_events` | Minimal administrative action metadata and actor reference; no private text. |
@@ -98,3 +98,7 @@ Migration `0004_personal_gemini_keys.sql` stores one encrypted Gemini credential
 ## Personalized learning
 
 Migration 0005 adds retention to user preferences and creates owner/workspace-scoped correction, revision, and quota tables. Acceptance writes a revision and updates the correction in one guarded batch. Expired evidence is pruned on Learning Center access and omitted from exports. Deleting evidence preserves approved preferences. Reset removes both.
+
+## Platform settings and AI invocation ledger
+
+Migration 0007 adds a revisioned platform settings row, an indexed invocation ledger and request IDs for platform audit. Invocation records contain metadata only. Account deletion removes the user link while preserving application accounting totals.

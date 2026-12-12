@@ -2,11 +2,17 @@
 
 Version 0.1.0 | Proposed controls and release requirements, not a completed audit.
 
+## Reporting a vulnerability
+
+Use GitHub’s [private vulnerability reporting form](https://github.com/jakir-hossen-4928/WritingLikeMe/security/advisories/new) when it is available. Include the affected revision, impact, and steps to reproduce with synthetic data. If private reporting is unavailable, ask for a private contact channel through a GitHub issue and omit vulnerability details. Keep credentials and real user content out of reports.
+
 ## 1. Trust boundaries and identities
 
 The Worker verifies Firebase ID tokens using RS256 and Google's rotating Secure Token JWKS. It pins the project issuer and audience, verifies timestamps and UID, and requires a verified email and the Google provider. Firebase account lookup checks the current account, email and token revocation boundary on private requests. Verification failures deny access. The Worker also pins the hosted origin and independently checks the D1 account status.
 
 SSR serves a public shell. The browser initializes Firebase Auth after hydration and sends an ID token in the Authorization header to same-origin private APIs. Firebase refreshes ID tokens. Logout clears the current browser session. D1 stores the Firebase UID and account metadata. Management credentials and Firebase ID, access and refresh tokens stay out of D1, responses and logs.
+
+The browser preserves mounted private UI during recoverable validation failures. The Worker still verifies every protected request. A rejected ID token can trigger one shared renewal and one retry for a read. The client never automatically replays a mutation or generation. Confirmed invalid credentials, suspension, logout or an identity change abort that identity's protected browser requests and discard private in-memory state. Unsent drafts are kept in memory, outside browser storage.
 
 ## 2. Roles and ownership
 
@@ -38,7 +44,7 @@ Optional team roles are scoped to active memberships and independently authorize
 | Supply-chain compromise | Pinned lockfile, CI action pinning reviewed, dependency scan, reviewed updates and build provenance |
 
 ## 4. Data protection and consent
-Collect only business-approved text authored by the employee or explicitly permitted. Tell users to remove confidential client information, identifiers, financial/medical details, passwords and tokens. No chat scraping, automatic SMS/WhatsApp sending, monitoring of employee private accounts, or admin access to writing content. A sample upload is purpose-limited. User can revoke and export their own stored records. Raw draft inputs are transient. Explicitly submitted learning correction pairs have the separate retention described below. Shared response caching is disabled and the browser clears draft state on sign-out. History defaults to off. Opting in automatically saves completed generation output with a 30-day retrieval window. Generation reserves quota before inference. The default is 15 per user and the application limit is 500 per UTC day.
+Collect only business-approved text authored by the employee or explicitly permitted. Tell users to remove confidential client information, identifiers, financial/medical details, passwords and tokens. No chat scraping, automatic SMS/WhatsApp sending, monitoring of employee private accounts, or admin access to writing content. A sample upload is purpose-limited. User can revoke and export their own stored records. Draft inputs are transient unless saved with a completed draft in opt-in history. Explicitly submitted learning correction pairs have the separate retention described below. Shared response caching is disabled and the browser clears draft state on sign-out. History defaults to off. Opting in automatically saves the input and completed output together with a 30-day retrieval window. Generation reserves quota before inference. The default is 15 per user and the application limit is 500 per UTC day.
 
 Cloudflare Workers AI documentation states customer content is not used to train/improve models or services without explicit consent; model providers and applicable model licenses still require review. This does not eliminate all privacy risk. Verify current terms, subprocessors, storage/location and retention before real employee/client data is processed. Cloudflare regional processing/data residency capabilities depend on product/plan; no Saudi data residency or legal compliance is assumed. Obtain organizational privacy/legal approval, including Saudi PDPL or other applicable law where relevant; not a legal determination.
 
@@ -65,3 +71,7 @@ Draft streams have private no-store headers. Provider reasoning is filtered befo
 ## Personalized learning
 
 Explicitly submitted corrections are retained separately from chat history for 7, 30 or 90 days. They are scoped to the submitting member and included in personal export until expiry. Only fixed, reviewed rule identifiers are promoted to generation. Pairs are treated as untrusted Workers AI input and are never included in the generation prompt.
+
+## Privileged platform changes
+
+Role and settings checks use verified Firebase identity and active D1 roles. Sensitive writes require same-origin requests and fresh Google authentication. D1 checks current authority and prevents self-mutation and removal of the last Super Admin. Usage telemetry excludes private text and provider credentials.

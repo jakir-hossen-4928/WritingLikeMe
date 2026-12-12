@@ -24,6 +24,15 @@ beforeAll(async () => {
 			"INSERT INTO memberships (org_id, user_id, role, created_at) VALUES ('org-a', 'writer', 'member', 1)",
 		),
 	]);
+	await applyD1Migrations(db, migrations.slice(0, -1));
+	await db.batch([
+		db.prepare(
+			"INSERT INTO operations (org_id,user_id,id,kind,idempotency_key,request_hmac,status,created_at) VALUES ('org-a','writer','legacy-draft','generation','legacy-draft','fixture','succeeded',1)",
+		),
+		db.prepare(
+			"INSERT INTO saved_outputs (org_id,user_id,operation_id,text,source,created_at,expires_at) VALUES ('org-a','writer','legacy-draft','Older output','generated',1,2)",
+		),
+	]);
 	await applyD1Migrations(db, migrations);
 });
 
@@ -33,6 +42,11 @@ it("tracks migrations and reapplies without replacing existing data", async () =
 		migrations.length,
 	);
 	expect(await db.prepare("SELECT COUNT(*) AS count FROM organizations").first("count")).toBe(2);
+	expect(
+		await db
+			.prepare("SELECT text, input_text FROM saved_outputs WHERE operation_id='legacy-draft'")
+			.first(),
+	).toEqual({ text: "Older output", input_text: null });
 });
 
 it("requires membership in the sample's own organization", async () => {

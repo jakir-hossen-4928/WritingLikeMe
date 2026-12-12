@@ -16,8 +16,8 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		db,
 		(env as typeof env & { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
 	);
-	const issuer = "https://securetoken.google.com/writinglikeme-inventortech";
-	const audience = "writinglikeme-inventortech";
+	const audience = "writinglikeme-contributor-test";
+	const issuer = "https://securetoken.google.com/" + audience;
 	const origin = "https://writinglikeme.inventortech.sa";
 	const { publicKey, privateKey } = await generateKeyPair("RS256");
 	const key = await exportJWK(publicKey);
@@ -45,6 +45,7 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		DB: db,
 		APP_ORIGIN: origin,
 		FIREBASE_API_KEY: "synthetic-key",
+		FIREBASE_PROJECT_ID: audience,
 		GEMINI_KEY_ENCRYPTION_SECRET: btoa(
 			String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))),
 		),
@@ -68,6 +69,9 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 				);
 				expect(await request.json()).toMatchObject({ contents: [{ role: "user" }] });
 				const frame = (text: string, finishReason?: string) => ({
+					...(finishReason
+						? { usageMetadata: { promptTokenCount: 98, candidatesTokenCount: 24 } }
+						: {}),
 					candidates: [
 						{
 							content: { parts: [{ text: "Hidden reasoning", thought: true }, { text }] },
@@ -253,13 +257,65 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		expect(admin.status).toBe(200);
 		expect(await admin.text()).not.toMatch(/Private style marker|Private sample marker/);
 		const target = "/api/v1/platform/admin/users/" + session.actor.id;
+		const platformPath = "/api/v1/platform/admin";
+		const settingsPath = platformPath + "/settings";
+		expect((await call(settingsPath, two, "PATCH", {})).status).toBe(403);
+		const oldAdminToken = await sign("two", { authAge: 400 });
+		expect(
+			(await call(target, oldAdminToken, "PATCH", { status: "active", limit: 1 })).status,
+		).toBe(403);
+		await db
+			.prepare("UPDATE users SET platform_role='super_admin' WHERE id=?")
+			.bind(other.actor.id)
+			.run();
+		const initial = (await (await call(platformPath, two)).json()) as {
+			data: { settings: Record<string, unknown>; metrics: { billing: { source: string } } };
+		};
+		expect(initial.data.metrics.billing.source).toBe("application-estimate");
+		const settings = { ...initial.data.settings, free_protection: true, workers_daily: 100 };
+		expect((await call(settingsPath, two, "PATCH", settings)).status).toBe(200);
+		expect((await call(settingsPath, two, "PATCH", settings)).status).toBe(409);
+		const health = (await (await call(platformPath + "?cloudflare=1", two)).json()) as {
+			data: { cloudflare: { status: string } };
+		};
+		expect(health.data.cloudflare.status).toBe("not-configured");
+		const changed = await call(target, two, "PATCH", {
+			status: "active",
+			limit: 15,
+			role: "admin",
+		});
+		expect(changed.status).toBe(200);
+		const roleAudit = await db
+			.prepare(
+				"SELECT action,request_id AS requestId FROM platform_audit WHERE target_id=? AND action='role.changed'",
+			)
+			.bind(session.actor.id)
+			.first();
+		expect(roleAudit).toMatchObject({ action: "role.changed", requestId: expect.any(String) });
+		expect(
+			(await call(target, two, "PATCH", { status: "active", limit: 15, role: "user" })).status,
+		).toBe(200);
+		expect(
+			(
+				await call(platformPath + "/users/" + other.actor.id, two, "PATCH", {
+					status: "disabled",
+					limit: 0,
+					role: "user",
+				})
+			).status,
+		).toBe(403);
+		await db
+			.prepare("UPDATE users SET platform_role='admin' WHERE id=?")
+			.bind(other.actor.id)
+			.run();
+
 		expect(
 			(await call(target, two, "PATCH", { status: "active", limit: 1, role: "super_admin" }))
 				.status,
 		).toBe(400);
 		expect((await call(target, two, "PATCH", { status: "active", limit: 1 })).status).toBe(200);
 		const draft = {
-			context: "Ask the client to check the report.",
+			context: "  Ask the client to check the report.\n\nInclude the checklist.  ",
 			language: "en",
 			dialect: "msa",
 			channel: "email",
@@ -285,7 +341,9 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 			}),
 		);
 		expect(await (await call(me + "/history", two)).json()).toMatchObject({ data: [] });
-		expect(await (await call(me + "/history", one)).text()).toContain("revised document");
+		expect(await (await call(me + "/history", one)).json()).toMatchObject({
+			data: [{ input: draft.context, text: expect.stringContaining("revised document") }],
+		});
 		expect(
 			(await call(me + "/profile", two, "PUT", { ...profile, historyEnabled: false })).status,
 		).toBe(200);
@@ -295,7 +353,9 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		});
 		expect(await privateDraft.json()).toMatchObject({ data: { saved: false } });
 		expect(await (await call(me + "/history", two)).json()).toMatchObject({ data: [] });
-		expect(await (await call(me + "/export", one)).text()).toContain("Private sample marker");
+		const ownExport = await (await call(me + "/export", one)).json();
+		expect(ownExport).toMatchObject({ data: { messages: [{ input_text: draft.context }] } });
+		expect(JSON.stringify(ownExport)).toContain("Private sample marker");
 		expect(await (await call(me + "/export", two)).text()).not.toContain("Private sample marker");
 		expect((await call(target, two, "PATCH", { status: "disabled", limit: 1 })).status).toBe(200);
 		expect((await call(me, one)).status).toBe(403);
@@ -351,6 +411,21 @@ it("verifies Firebase Google accounts and isolates provisioning, data, quotas, a
 		};
 		expect(latest.data).toHaveLength(1);
 		const { id: latestId, createdAt } = latest.data[0];
+		const streamUsage = await db
+			.prepare(
+				"SELECT provider,status,input_tokens,output_tokens,first_token_ms,reserved_neurons FROM ai_invocations WHERE user_id=? AND provider='gemini' AND status='succeeded' ORDER BY first_token_ms IS NULL LIMIT 1",
+			)
+			.bind(session.actor.id)
+			.first();
+		expect(streamUsage).toMatchObject({
+			provider: "gemini",
+			status: "succeeded",
+			input_tokens: 98,
+			output_tokens: 24,
+			first_token_ms: expect.any(Number),
+			reserved_neurons: 0,
+		});
+
 		const older = await (
 			await call(
 				me + "/history?limit=1&before=" + encodeURIComponent(`${createdAt}:${latestId}`),

@@ -91,7 +91,7 @@ Hosted requests must match the configured HTTPS origin. SSR emits a public shell
 4. Load active profile and eligible sample text, prioritized by target language and mode, using only owner-approved content. If no match use same-language general profile or explicit basic mode; no borrowing from coworkers.
 5. Compose instructions, trusted product rules and untrusted context/sample delimiters. Call Cloudflare-hosted model with bounded output. Parse text only; never grant tools or send messages.
 6. Validate facts and style, repair once if safe. If critical checks fail, do not mark ready; return actionable warning/failure.
-7. Persist minimal metadata (profile/model/prompt version and usage), optionally save output if explicitly requested; no raw context persisted. Deliver only user's draft.
+7. Persist minimal metadata (profile/model/prompt version and usage), save input and output together under the existing opt-in history policy, with the same 30-day retention and ownership checks. Deliver only user's draft.
 
 ## 6. Consistency and failures
 D1 is authoritative. Use bound prepared statements and transactional batches for multiple dependent writes; use conditional updates/version checks and verify affected rows. Do not hold a database transaction across inference calls. Reserve attempt before external processing; settle status after response. An ambiguous timeout must not automatically trigger a second costly inference. Use client-generated idempotency keys; completed no-history responses cannot replay text (return 409/explicit retry). If analysis or AI fails, keep existing active profile unchanged. Cron marks stale pending operations abandoned and removes expired data in bounded batches. Never store sensitive response in shared edge cache.
@@ -108,3 +108,19 @@ The authenticated Worker consumes provider SSE and streams newline-delimited JSO
 ## Personalized learning
 
 The authenticated Learning Center (FR-10) accepts an explicit before/after correction separately from generation. Workers AI evaluates bounded candidate rules. The Worker applies only the latest accepted D1 revision for the requested output language, below explicit writing preferences in prompt priority.
+
+## Workspace interface
+
+TanStack routes still render through the existing Worker entry. App keeps the account and onboarding gates and keys the authenticated workspace by actor. AppShell owns navigation, recent history and modal visibility. MessageComposer and MessageResponse are presentation components. WritingWorkspace still owns request validation, the NDJSON reader, cancellation, final draft state and correction submission.
+
+Firebase provides ID tokens through the existing account session. Authenticated same-origin requests reach the existing D1-backed account handlers and provider adapters. History search paginates the existing owner-scoped list and filters in memory. Search terms and message data stay out of browser storage. See [ADR 0012](docs/adr/0012-workspace-interface.md).
+
+## Public entry and authenticated workspace
+
+The index route server-renders the public site. Firebase restores the browser session after hydration. A returning account goes to /workspace, and an account without a profile goes to /onboarding. The sign-in screen at /login uses the existing Google popup. Sign-out clears protected state and returns to /. Existing /sign-in links remain usable. The workspace shell and Firebase SDK are split into separate browser chunks.
+
+The Worker continues to enforce identity and ownership on private APIs. Server rendering never includes a private draft. Private HTML routes return X-Robots-Tag: noindex, nofollow. The public index supplies the canonical URL, social metadata and WebApplication JSON-LD. No metadata derives from user data.
+
+## Platform administration and inference accounting
+
+The platform console uses the existing authenticated Worker API. Every supported AI provider call reserves in D1 before invocation. Settlement and estimation details are described in docs/BUDGET_PROTECTION.md.
