@@ -22,3 +22,4 @@ Decisions are proposed for the specification baseline. Confirm before production
 | [0014](0014-public-landing-and-workspace-entry.md) | Public landing page and Firebase workspace entry routing | Accepted |
 | [0015](0015-platform-inference-metering.md) | Platform inference metering and usage controls | Accepted |
 | [0016](0016-silent-session-validation.md) | Preserve the mounted session during credential renewal | Accepted |
+| [0017](0017-contributor-environments.md) | Isolate contributor Firebase and D1 environments | Accepted |

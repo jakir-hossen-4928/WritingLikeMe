@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LandingPage } from "../client/public/LandingPage.tsx";
 
-const url = "https://writinglikeme.inventortech.sa";
+const url = "https://writinglikeme-prod.almukhtaritech-sa.workers.dev";
 const title = "WritingLikeMe — AI That Writes Like You";
 const description =
 	"Create personalized multilingual messages with WritingLikeMe, an AI writing assistant that adapts to your writing style, tone, vocabulary, and preferences.";

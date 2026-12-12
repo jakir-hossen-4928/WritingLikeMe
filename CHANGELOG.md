@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enabled the Cloudflare production URL for WritingLikeMe and added it to the Firebase Authentication authorized domains.
+
+- Added a screenshot-led GitHub README, contribution instructions, and the MIT license. Contributors can use their own Firebase project and an isolated local D1 database.
+
 - Keep the sidebar’s Settings and account controls within the sidebar when an account name or email is long.
 
 - Replaced the landing header’s theme dropdown with a sun and moon button.

@@ -10,7 +10,9 @@ test("serves indexable public content and keeps private responses out of indexin
 	expect(landing.status()).toBe(200);
 	expect(landing.headers()["x-robots-tag"]).toBeUndefined();
 	expect(html).toContain("WritingLikeMe — AI That Writes Like You");
-	expect(html).toContain('rel="canonical" href="https://writinglikeme.inventortech.sa/"');
+	expect(html).toContain(
+		'rel="canonical" href="https://writinglikeme-prod.almukhtaritech-sa.workers.dev/"',
+	);
 	expect(html).toContain("application/ld+json");
 	expect(html).toContain("Get started with Google");
 	expect(html).toContain("og:image");
@@ -23,7 +25,7 @@ test("serves indexable public content and keeps private responses out of indexin
 	expect((await request.get("/api/v1/me")).status()).toBe(401);
 	expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /api/");
 	expect(await (await request.get("/sitemap.xml")).text()).toContain(
-		"https://writinglikeme.inventortech.sa/",
+		"https://writinglikeme-prod.almukhtaritech-sa.workers.dev/",
 	);
 });
 

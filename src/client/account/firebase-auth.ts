@@ -23,12 +23,7 @@ function auth() {
 		appId: import.meta.env.VITE_FIREBASE_APP_ID,
 		messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
 	};
-	if (
-		!config.apiKey ||
-		!config.authDomain ||
-		config.projectId !== "writinglikeme-inventortech" ||
-		!config.appId
-	)
+	if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId)
 		throw new Error("Firebase Auth configuration is incomplete");
 	const existing = getApps().find((app) => app.name === "writinglikeme");
 	return existing

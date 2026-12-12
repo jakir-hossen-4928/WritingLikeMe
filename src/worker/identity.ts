@@ -2,8 +2,6 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { emailSchema } from "../shared/account.ts";
 import type { Membership, PlatformRole, Profile, Session } from "../shared/account.ts";
 
-const project = "writinglikeme-inventortech";
-const issuer = "https://securetoken.google.com/" + project;
 const googleKeys = createRemoteJWKSet(
 	new URL(
 		"https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
@@ -16,6 +14,7 @@ export type IdentityEnv = {
 	APP_ORIGIN?: string;
 	AI?: Pick<Ai, "run">;
 	FIREBASE_API_KEY?: string;
+	FIREBASE_PROJECT_ID?: string;
 	GEMINI_KEY_ENCRYPTION_SECRET?: string;
 	CF_ANALYTICS_ACCOUNT_ID?: string;
 	CF_ANALYTICS_TOKEN?: string;
@@ -23,6 +22,7 @@ export type IdentityEnv = {
 };
 export type FirebaseIdentity = {
 	uid: string;
+	issuer: string;
 	email: string;
 	name: string | null;
 	photo: string | null;
@@ -59,6 +59,9 @@ export async function verifyIdentity(
 	if (!header) return { error: "AUTH_REQUIRED" };
 	const token = /^Bearer ([\w.-]+)$/i.exec(header)?.[1];
 	if (!token || token.length > 8192) return { error: "INVALID_TOKEN" };
+	const project = env.FIREBASE_PROJECT_ID ?? import.meta.env?.VITE_FIREBASE_PROJECT_ID;
+	if (!project) return { error: "SERVICE_UNAVAILABLE" };
+	const issuer = "https://securetoken.google.com/" + project;
 	let payload;
 	try {
 		({ payload } = await jwtVerify(token, googleKeys, {
@@ -135,6 +138,7 @@ export async function verifyIdentity(
 			: null;
 	return {
 		uid: payload.sub,
+		issuer,
 		email: email.data,
 		expiresAt: payload.exp * 1000,
 		authTime: payload.auth_time * 1000,
@@ -160,7 +164,7 @@ export async function readSession(
 				SELECT ?,?,?,?,?,?,?,?,?,?,1,'google.com' FROM platform_settings WHERE id=1 AND registration=1 AND maintenance=0 ON CONFLICT(issuer,subject) DO NOTHING`)
 				.bind(
 					crypto.randomUUID(),
-					issuer,
+					identity.issuer,
 					identity.uid,
 					identity.email,
 					now,
@@ -172,7 +176,7 @@ export async function readSession(
 				),
 			db
 				.prepare(`UPDATE users SET email=?,display_name=?,photo_url=?,updated_at=?,last_login_at=MAX(COALESCE(last_login_at,0),?)
-				WHERE firebase_uid=? AND status='active' AND (email IS NOT ? OR display_name IS NOT ? OR photo_url IS NOT ? OR COALESCE(last_login_at,0)<?)`)
+				WHERE firebase_uid=? AND issuer=? AND status='active' AND (email IS NOT ? OR display_name IS NOT ? OR photo_url IS NOT ? OR COALESCE(last_login_at,0)<?)`)
 				.bind(
 					identity.email,
 					identity.name,
@@ -180,6 +184,7 @@ export async function readSession(
 					now,
 					identity.authTime,
 					identity.uid,
+					identity.issuer,
 					identity.email,
 					identity.name,
 					identity.photo,
@@ -187,22 +192,22 @@ export async function readSession(
 				),
 			db
 				.prepare(`INSERT INTO organizations (id,name,created_at) SELECT ${personalId},'Personal workspace',? FROM users u
-				WHERE firebase_uid=? AND status='active' ON CONFLICT(id) DO NOTHING`)
-				.bind(now, identity.uid),
+				WHERE firebase_uid=? AND issuer=? AND status='active' ON CONFLICT(id) DO NOTHING`)
+				.bind(now, identity.uid, identity.issuer),
 			db
 				.prepare(`INSERT INTO memberships (org_id,user_id,role,created_at) SELECT ${personalId},u.id,'member',? FROM users u
-				WHERE firebase_uid=? AND status='active' ON CONFLICT(org_id,user_id) DO NOTHING`)
-				.bind(now, identity.uid),
+				WHERE firebase_uid=? AND issuer=? AND status='active' ON CONFLICT(org_id,user_id) DO NOTHING`)
+				.bind(now, identity.uid, identity.issuer),
 			db
 				.prepare(`INSERT INTO personal_workspaces (user_id,org_id) SELECT u.id,${personalId} FROM users u
-				WHERE firebase_uid=? AND status='active' ON CONFLICT(user_id) DO NOTHING`)
-				.bind(identity.uid),
+				WHERE firebase_uid=? AND issuer=? AND status='active' ON CONFLICT(user_id) DO NOTHING`)
+				.bind(identity.uid, identity.issuer),
 		]);
 	}
 	const user = await db
 		.prepare(`SELECT u.id,u.email,u.display_name AS name,u.photo_url AS photo,u.status,
-		u.platform_role AS role,u.deleted_at AS deletedAt,p.org_id AS workspaceId FROM users u LEFT JOIN personal_workspaces p ON p.user_id=u.id WHERE u.firebase_uid=?`)
-		.bind(identity.uid)
+		u.platform_role AS role,u.deleted_at AS deletedAt,p.org_id AS workspaceId FROM users u LEFT JOIN personal_workspaces p ON p.user_id=u.id WHERE u.firebase_uid=? AND u.issuer=?`)
+		.bind(identity.uid, identity.issuer)
 		.first<{
 			id: string;
 			email: string;

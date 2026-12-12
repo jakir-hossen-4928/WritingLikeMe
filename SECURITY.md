@@ -2,6 +2,10 @@
 
 Version 0.1.0 | Proposed controls and release requirements, not a completed audit.
 
+## Reporting a vulnerability
+
+Use GitHub’s [private vulnerability reporting form](https://github.com/jakir-hossen-4928/WritingLikeMe/security/advisories/new) when it is available. Include the affected revision, impact, and steps to reproduce with synthetic data. If private reporting is unavailable, ask for a private contact channel through a GitHub issue and omit vulnerability details. Keep credentials and real user content out of reports.
+
 ## 1. Trust boundaries and identities
 
 The Worker verifies Firebase ID tokens using RS256 and Google's rotating Secure Token JWKS. It pins the project issuer and audience, verifies timestamps and UID, and requires a verified email and the Google provider. Firebase account lookup checks the current account, email and token revocation boundary on private requests. Verification failures deny access. The Worker also pins the hosted origin and independently checks the D1 account status.
